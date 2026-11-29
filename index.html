@@ -2524,7 +2524,7 @@ function aiThink(p){
    const far=lst.filter(u=>dist(u.x,u.y,cx,cy)>700);if(far.length){const jp=p.ai.joinPt;grpOrder(far.length,()=>{for(const u of far)orderMove(u,jp[0]+rnd(-50,50),jp[1]+rnd(-50,50),true);});lst=lst.filter(u=>!far.includes(u));}}
   if(lst.length){
   // 고수식 마무리: 압도적이면 부대를 나눠 상대 기지 여러 곳을 동시에 침
-  let tg=null;if(p.ai.crush&&!p.noV2&&army.filter(u=>u.wave).length>=30){const ds=[];for(const [id,k] of p.ai.kb){const b=byId.get(id);if(b&&!b.dead&&enemy(p.id,b.team)&&(k.drop||BD[b.kind].train))ds.push(b);}ds.sort((x,y)=>(BD[y.kind].drop?1:0)-(BD[x.kind].drop?1:0)||dist(x.x,x.y,base.x,base.y)-dist(y.x,y.y,base.x,base.y));tg=ds.slice(0,3);if(tg.length<2)tg=null;}
+  let tg=null;if(!globalThis.AI_NOSPLIT&&p.ai.crush&&!p.noV2&&army.filter(u=>u.wave).length>=30){const ds=[];for(const [id,k] of p.ai.kb){const b=byId.get(id);if(b&&!b.dead&&enemy(p.id,b.team)&&(k.drop||BD[b.kind].train))ds.push(b);}ds.sort((x,y)=>(BD[y.kind].drop?1:0)-(BD[x.kind].drop?1:0)||dist(x.x,x.y,base.x,base.y)-dist(y.x,y.y,base.x,base.y));tg=ds.slice(0,3);if(tg.length<2)tg=null;}
   if(tg){grpOrder(lst.length,()=>{for(const u of lst){const t=tg[u.id%tg.length];orderMove(u,t.x+rnd(-40,40),t.y+rnd(-40,40),true);}});}
   else{const t=pick();if(t)grpOrder(lst.length,()=>{for(const u of lst)orderMove(u,t.x+rnd(-40,40),t.y+rnd(-40,40),true);});}}}
  // 노는 병력 없애기: 공격 중인 부대가 있으면 대기 병력이 4기 이상 모일 때마다 증원으로 합류, 아니면 본진·멀티 순찰
@@ -12664,10 +12664,15 @@ globalThis.HERO_ART_N=done.size;globalThis.HERO_SIG=sig;
 const combat=(p)=>{const o=[];for(const u of ents){if(u.dead||u.team!==p.id||u.type!=='unit')continue;const d=UD[u.kind];if(d.worker||!d.dmg||d.cap||u.raid||u.sg||u.morph||u.hid||u._life)continue;o.push(u);}return o;};
 const lay=u=>UD[u.kind].layer==='a'?'a':UD[u.kind].layer==='n'?'n':'g';
 const M=p=>p.ai.M||(p.ai.M={ph:'idle'});
+// 웨이브 최소 규모: 시간이 갈수록 크게 (찔끔찔끔 보내지 않음)
+const minWave=p=>{const t=G.time;return t<300?10:t<540?16:t<780?22:28;};
+globalThis.AI_NOSPLIT=true;
+// 증원은 본대의 절반 이상이 모였을 때만 한 번에
+globalThis.aiReinfMin=function(p,army){const wv=army.filter(u=>u.wave).length;return Math.max(12,Math.ceil(wv*0.6));};
 function rallyFor(p,ready,t){const cx=ready.reduce((s,u)=>s+u.x,0)/ready.length,cy=ready.reduce((s,u)=>s+u.y,0)/ready.length;
  const D=dist(cx,cy,t.x,t.y),k=Math.min(0.35,700/Math.max(1,D));let x=cx+(t.x-cx)*k,y=cy+(t.y-cy)*k;
  const n=nearestPass('g',Math.floor(x/T),Math.floor(y/T),Math.floor(cx/T),Math.floor(cy/T),12);if(n){x=(n[0]+.5)*T;y=(n[1]+.5)*T;}return [x,y];}
-function gather(p,ready,t){if(!ready.length||!t)return;const m=M(p),pt=rallyFor(p,ready,t);
+function gather(p,ready,t){if(!ready.length||!t)return;const m=M(p),pt=rallyFor(p,ready,t);try{const W=globalThis.AIWAVES||(globalThis.AIWAVES=[]);if(W.length>200)W.shift();W.push([p.id,Math.round(G.time),ready.length]);}catch(e){}
  m.ph='gather';m.pt=pt;m.tg={x:t.x,y:t.y,id:t.id};m.t0=G.time;m.ids=new Set(ready.map(u=>u.id));
  ready.forEach((u,i)=>{u.wave=1;u.stage=0;u.reinf=0;u.raid=0;u.cohT=G.time+1e6;u.capSp=0;const a=i*2.4,r=18*Math.sqrt(i);
   if(lay(u)==='n'){orderMove(u,t.x,t.y,true);return;}orderMove(u,pt[0]+Math.cos(a)*r,pt[1]+Math.sin(a)*r,true);});}
@@ -12677,10 +12682,10 @@ function march(p){const m=M(p),us=[...m.ids].map(id=>byId.get(id)).filter(u=>u&&
  const o=AIB;AIB=null;try{for(const u of us){u.cohT=0;u.stage=0;u.capSp=cap&&lay(u)!=='a'?cap:0;u.capT=G.time;orderMove(u,t.x+rnd(-60,60),t.y+rnd(-60,60),true);}}finally{AIB=o;}
  m.ph='march';m.tm=G.time;}
 // 1) 웨이브 출발 = 먼저 전진 집결지로 (부대 분할 없음)
-launchWave=function(p,ready,t){try{if(G.camp&&G.camp.hist)throw 0;const m=M(p);if(m.ph!=='gather'&&ready.filter(u=>lay(u)!=='n').length<8&&supplyOf(p.id).used<150){p.ai.nextWave=G.time+15;return;}if(m.ph==='gather'){for(const u of ready)if(!m.ids.has(u.id)){m.ids.add(u.id);u.wave=1;u.cohT=G.time+1e6;orderMove(u,m.pt[0]+rnd(-60,60),m.pt[1]+rnd(-60,60),true);}return;}gather(p,ready,t);}
+launchWave=function(p,ready,t){try{if(G.camp&&G.camp.hist)throw 0;const m=M(p);if(m.ph!=='gather'&&ready.filter(u=>lay(u)!=='n').length<minWave(p)&&supplyOf(p.id).used<150){p.ai.nextWave=G.time+15;return;}if(m.ph==='gather'){for(const u of ready)if(!m.ids.has(u.id)){m.ids.add(u.id);u.wave=1;u.cohT=G.time+1e6;orderMove(u,m.pt[0]+rnd(-60,60),m.pt[1]+rnd(-60,60),true);}return;}gather(p,ready,t);}
  catch(e){for(const u of ready){u.wave=1;u.stage=0;orderMove(u,t.x+rnd(-50,50),t.y+rnd(-50,50),true);}}};
 // 2) 증원은 크게 모였을 때만 한 번에
-hmReinfMin=function(p,army){const wv=army.filter(u=>u.wave).length;if(p.ai.holdT>G.time)return 999;return Math.max(G.time<720?12:10,Math.ceil(wv*0.5));};
+hmReinfMin=function(p,army){const wv=army.filter(u=>u.wave).length;if(p.ai.holdT>G.time)return 999;return Math.max(14,Math.ceil(wv*0.6));};
 // 3) 집결 상태 관리 + 중후반 총공세도 집결 후 진격 (예전 압박 로직은 끔)
 function tick(p){const m=M(p),ai=p.ai;ai.lateT=G.time+1e6;ai.pushT=G.time+1e6;
  if(m.ph==='gather'){const us=[...m.ids].map(id=>byId.get(id)).filter(u=>u&&!u.dead&&lay(u)!=='n');if(!us.length){m.ph='idle';return;}
@@ -12698,7 +12703,7 @@ function tick(p){const m=M(p),ai=p.ai;ai.lateT=G.time+1e6;ai.pushT=G.time+1e6;
  let cx=0,cy=0;for(const u of land){cx+=u.x;cy+=u.y;}cx/=land.length;cy/=land.length;
  let tg=null,bd=1e18;for(const b of ents){if(b.dead||b.type!=='bld'||!enemy(p.id,b.team))continue;if(ai.kb&&!ai.kb.has(b.id)&&!BD[b.kind].drop)continue;const dd=BD[b.kind];let d2=(b.x-cx)**2+(b.y-cy)**2;if(dd.drop)d2*=0.3;else if(dd.train)d2*=0.4;try{d2*=playerPen(p,b.team);}catch(e){}if(d2<bd){bd=d2;tg=b;}}
  if(!tg)return;const navy=combat(p).filter(u=>lay(u)==='n');grpOrder(land.length,()=>gather(p,land.concat(navy),tg));ai.lastWave=G.time;}
-{const _ah=aiHuman;aiHuman=function(p,c){const r=_ah.apply(this,arguments);try{if(!p.human&&p.alive&&p.ai&&!(G.camp&&G.camp.hist)){p.ai._mT=(p.ai._mT||0)+1;if(p.ai._mT>=4){p.ai._mT=0;tick(p);}}}catch(e){console.error(e);}return r;};}
+{const _ah=aiHuman;aiHuman=function(p,c){try{if(p&&p.ai&&!p.human&&!(G.camp&&G.camp.hist))p.ai.raidT=G.time+1e6;}catch(e){}const r=_ah.apply(this,arguments);try{if(!p.human&&p.alive&&p.ai&&!(G.camp&&G.camp.hist)){p.ai._mT=(p.ai._mT||0)+1;if(p.ai._mT>=4){p.ai._mT=0;tick(p);}}}catch(e){console.error(e);}return r;};}
 globalThis.AIMASS={M,tick};
 })();
 
@@ -12712,6 +12717,9 @@ try{const L=[...document.querySelectorAll('#title .left > .lbl')];const nm=['t-l
 function tagLate(){try{const w=document.getElementById('wxOpt');if(w&&w.nextElementSibling&&w.nextElementSibling.tagName==='BUTTON'&&!w.nextElementSibling.id)w.nextElementSibling.id='shakeOpt';}catch(e){}}
 // 2) 진영 카드: 대표 유닛 그림 · 진영 편 표시
 function decorate(){try{for(const el of document.querySelectorAll('#facRow .fac')){if(el.querySelector('.fside'))continue;const f=el.dataset.f,F=FAC[f];if(!F)continue;
+  const ks=[];for(const b of F.build)for(const k of (BD[b]&&BD[b].train)||[])if(UD[k]&&!UD[k].worker&&!UD[k].cap&&UD[k].dmg)ks.push(k);
+  const pickK=ks.find(k=>UD[k].adv&&!UD[k].layer)||ks.find(k=>UD[k].mech&&!UD[k].layer&&UD[k].cost[0]>=150)||ks[1]||ks[0];
+  if(pickK){try{const c=unitArt(pickK,0,false,0,'');if(c){const im=document.createElement('img');im.className='uimg';im.src=c.toDataURL();im.alt='';im.title=UD[pickK].n;el.appendChild(im);}}catch(_){}}
   const nm=(globalThis.FXN&&FXN[f])||'';if(nm){const t=document.createElement('div');t.className='ftn';t.textContent='★\u00a0'+nm;el.appendChild(t);}
   const sd=document.createElement('span');const s=(typeof FSIDE!=='undefined'&&FSIDE[f])||'';sd.className='fside '+(s==='연합'?'al':s==='추축'?'ax':'ne');sd.textContent=s;el.appendChild(sd);}}catch(e){console.error(e);}}
 // 3) 진영 설명: PC에서는 고유 규칙도 함께
@@ -12738,9 +12746,10 @@ body.pc #title:not(.wizOn) #facRow .fac .fn.l5{font-size:clamp(11px,1.5vh,18px)!
 body.pc #title:not(.wizOn) #facRow .fac .fd{font-size:clamp(9px,1.18vh,13px);white-space:normal;word-break:keep-all;line-height:1.25;max-height:2.55em;overflow:hidden}
 body.pc #title:not(.wizOn) #facRow .fac .ftn{margin-top:auto;margin-bottom:clamp(15px,1.9vh,22px);padding-left:0;text-align:left;font-size:clamp(9px,1.22vh,14px);font-weight:700;color:#f0d080;line-height:1.2;text-shadow:0 1px 2px #000;word-break:keep-all;overflow-wrap:anywhere}
 body.pc #title:not(.wizOn) #facRow .fac{aspect-ratio:1.3/1;justify-content:flex-start}
+body.pc #title:not(.wizOn) #facRow .fac .uimg{position:absolute;right:5%;bottom:6%;height:70%;max-width:72%;object-fit:contain;object-position:right bottom;image-rendering:pixelated;pointer-events:none;filter:drop-shadow(0 2px 2px rgba(0,0,0,.6))}
 body.pc #title:not(.wizOn) #facRow .fac .fd,body.pc #title:not(.wizOn) #facRow .fac .ftn{display:none!important}
 body.pc #title:not(.wizOn) #facRow .fac .fside{position:absolute;left:clamp(5px,.5vw,9px);bottom:clamp(4px,.6vh,8px);font-size:clamp(8px,1vh,11px);padding:1px 5px;border-radius:4px;font-weight:700}
-.fside{display:none}.ftn{display:none}.uimg{display:none!important}body.pc #title:not(.wizOn) .fside,body.pc #title:not(.wizOn) .ftn{display:block}
+.fside{display:none}.ftn{display:none}.uimg{display:none}body.pc #title:not(.wizOn) .fside,body.pc #title:not(.wizOn) .ftn,body.pc #title:not(.wizOn) .uimg{display:block}
 .fside.al{background:#2a4a7a;color:#cfe0ff}.fside.ax{background:#6a2a22;color:#ffd0c8}.fside.ne{background:#4a4a40;color:#e8e0c8}
 body.pc #title:not(.wizOn) #facTrait{grid-column:1/4;grid-row:13;font-size:clamp(11px,1.45vh,16px)!important;line-height:1.45;min-height:3.2em;margin:0!important;padding:clamp(5px,.8vh,10px) 14px;border:1px solid #5a4528;border-radius:10px;background:rgba(20,16,10,.85);color:#e8d49a}
 body.pc #title:not(.wizOn) #facTrait b{color:#f0d080}body.pc #title:not(.wizOn) #facTrait .fs{font-size:.85em;color:#b5a585;margin-right:6px}
@@ -13246,9 +13255,19 @@ function info(e){const isU=e.type==='unit',d=isU?UD[e.kind]:BD[e.kind];if(!d)ret
 function showTip(e,x,y,mob){tip.innerHTML=info(e);tip.classList.toggle('mob',!!mob);tip.style.display='block';const w=tip.offsetWidth,h=tip.offsetHeight;let tx=x+16,ty=y+18;if(tx+w>innerWidth-6)tx=x-w-12;if(ty+h>innerHeight-6)ty=y-h-12;tip.style.left=Math.max(6,tx)+'px';tip.style.top=Math.max(6,ty)+'px';tip._e=e;}
 function hideTip(){tip.style.display='none';tip._e=null;}
 // PC: 마우스를 0.35초 올려 두면
-if(PC){let hov=null,hovT=0;setInterval(()=>{try{if(!G||G.over||G.paused||G.box||G.placing){hideTip();return;}const [x,y]=curPos();const el=document.elementFromPoint(x,y);if(el!==cvs){hideTip();hov=null;return;}
-  const w=s2w(x,y),h=pick(w[0],w[1]);if(!h||(h.team!==0&&typeof vis0==='function'&&!vis0(h))){hideTip();hov=null;return;}
-  if(h!==hov){hov=h;hovT=performance.now();hideTip();return;}if(performance.now()-hovT>350)showTip(h,x,y,false);}catch(_){}},120);}
+if(PC){let hov=null,hovT=0,mx=-1,my=-1,shown=null,html='',lastRf=0;
+ // 마우스가 움직였을 때만 판정하고, 말풍선 내용은 바뀔 때만 다시 그림 (매 프레임 레이아웃 계산을 하지 않아 끊김 없음)
+ const place=(x,y)=>{const w=tip._w||tip.offsetWidth,h=tip._h||tip.offsetHeight;let tx=x+16,ty=y+18;if(tx+w>innerWidth-6)tx=x-w-12;if(ty+h>innerHeight-6)ty=y-h-12;tip.style.transform=`translate(${Math.max(6,tx)|0}px,${Math.max(6,ty)|0}px)`;};
+ tip.style.left='0';tip.style.top='0';tip.style.willChange='transform';
+ const hide=()=>{if(shown){tip.style.display='none';shown=null;html='';}};
+ setInterval(()=>{try{if(!G||G.over||G.paused||G.box||G.placing){hide();hov=null;return;}const [x,y]=curPos();const now=performance.now();
+  const moved=x!==mx||y!==my;if(moved){mx=x;my=y;const r=cvs.getBoundingClientRect();let h=null;
+   if(x>=r.left&&x<r.right&&y>=r.top&&y<r.bottom){const el=document.elementFromPoint(x,y);if(el===cvs){const w=s2w(x,y);h=pick(w[0],w[1]);if(h&&h.team!==0&&typeof vis0==='function'&&!vis0(h))h=null;}}
+   if(h!==hov){hov=h;hovT=now;hide();return;}if(shown)place(x,y);}
+  if(!hov||hov.dead){hide();hov=null;return;}
+  if(now-hovT<350)return;
+  if(!shown||now-lastRf>500){lastRf=now;const s2=info(hov);if(s2!==html){html=s2;tip.innerHTML=s2;tip.classList.remove('mob');tip.style.display='block';tip._w=tip.offsetWidth;tip._h=tip.offsetHeight;place(x,y);}else if(!shown){tip.style.display='block';place(x,y);}shown=hov;}
+ }catch(_){}},100);}
 // 모바일: 길게 누르기 (아군은 기존처럼 같은 종류 선택도 함께)
 if(!PC){let lt=null,sx=0,sy=0;
  cvs.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse')return;hideTip();clearTimeout(lt);sx=e.clientX;sy=e.clientY;lt=setTimeout(()=>{try{if(!G||G.placing||G.pending)return;const w=s2w(sx,sy),h=pick(w[0],w[1]);if(!h||(h.team!==0&&typeof vis0==='function'&&!vis0(h)))return;showTip(h,sx,sy,true);buzz(15);}catch(_){}},520);});
