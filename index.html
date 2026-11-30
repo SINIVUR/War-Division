@@ -5225,7 +5225,7 @@ function renderHud(){try{renderRoster();renderProd();}catch(_){}
  }else if(s.length>1){
   const cnt={};for(const e of s)cnt[e.kind]=(cnt[e.kind]||0)+1;
   html=`<div class="nm">${s.length}기 선택</div><div class="grid">`+Object.entries(cnt).map(([k,n])=>`<span class="chip" data-k="${k}">${short((UD[k]||BD[k]).n)} ×${n}</span>`).join('')+'</div>';
- }else html=PC?`<div class="nm" style="color:${TCOL[0]}">${FAC[P(0).fac].n}</div><div class="st">${MAPS[G.cfg.map].n} · 상대 ${G.pl.filter(p=>!p.human&&p.alive).map(p=>facLbl(p)).join(', ')}</div><div class="st" style="color:#8a7a5a">좌클릭 선택 · 드래그 범위 선택 · 우클릭 명령 · 마우스 휠 확대·축소 · 화면 끝으로 마우스를 옮기면 스크롤</div>`:'';
+ }else html=PC?`<div class="nm" style="color:${TCOL[0]}">${FAC[P(0).fac].n}</div><div class="st">${MAPS[G.cfg.map].n} · 상대 ${G.pl.filter(p=>!p.human&&p.alive&&enemy(0,p.id)).map(p=>facLbl(p)).join(', ')}${G.pl.some(p=>!p.human&&p.alive&&!enemy(0,p.id))?' · 동맹 '+G.pl.filter(p=>!p.human&&p.alive&&!enemy(0,p.id)).map(p=>FAC[p.fac].n).join(', '):''}</div><div class="st" style="color:#8a7a5a">좌클릭 선택 · 드래그 범위 선택 · 우클릭 명령 · 마우스 휠 확대·축소 · 화면 끝으로 마우스를 옮기면 스크롤</div>`:'';
  if(s.length)html+='<button id="desel">✕</button>';
  info.classList.toggle('multi',s.length>1&&s.every(e=>e.type==='bld'));
  if(info._h!==html){info.innerHTML=html;info._h=html;}
@@ -11936,7 +11936,7 @@ setInterval(()=>{try{const top=document.getElementById('top');if(!top)return;let
  const w=G&&G.wx;if(!w||!w.on){el.style.display='none';return;}el.style.display='';const nt=nightAmt();el.textContent=(nt>0.5?'🌙':nt>0?'🌆':'☀')+(w.w==='clear'?'':' '+WXN[w.w][0]);}catch(e){}},1000);
 // 설정: 난이도 화면에 켜기/끄기
 (function opt(){const di=document.getElementById('diffInfo');if(!di)return;const el=document.createElement('div');el.id='wxOpt';el.style.cssText='margin:6px 0 2px;font-size:12px;color:#d8c8a0';
- const draw=()=>{const on=wxOn();el.innerHTML=`<button style="padding:6px 12px;border-radius:7px;border:1px solid #6a5838;background:${on?'#3a5a2a':'#2a241c'};color:#f0e6c8;font-size:inherit">🌦 밤낮·날씨: <b>${on?'켜짐':'꺼짐'}</b></button> <span style="opacity:.75">밤엔 시야 감소, 비·눈·안개·폭풍이 이동·시야에 영향 (캠페인은 밤 없음)</span>`;};
+ const draw=()=>{const on=wxOn();el.innerHTML=`<button style="padding:6px 12px;border-radius:7px;border:1px solid #6a5838;background:${on?'#3a5a2a':'#2a241c'};color:#f0e6c8;font-size:inherit">🌦 밤낮·날씨: <b>${on?'켜짐':'꺼짐'}</b></button> <span style="opacity:.75">밤엔 시야 감소, 비·눈·안개·폭풍이 이동·시야에 영향</span>`;};
  el.addEventListener('click',e=>{if(e.target.closest('button')){try{localStorage.setItem('wd_wx',wxOn()?'0':'1');}catch(_){}draw();}});draw();di.after(el);})();
 LD_TIPS.push('밤이 되면 시야가 30% 줄어요. 조명탄을 쏘는 정찰병과 탐지 유닛이 밤에 더 값져요.','눈이 오면 보병이 느려지지만 핀란드·노르웨이 보병과 썰매는 그대로 달려요.');
 })();
@@ -12363,7 +12363,7 @@ function sysPage(){return `<h2>시스템 안내</h2>
 <h4>연구</h4><div class="box">연구소에서 지상·공중·수상 무기를 각각 3단계까지 올려요. 고급 연구소에서는 진영 고유 연구 5종을 할 수 있어요.</div>
 <h4>수송</h4><div class="box">모든 진영에 <b>공중 수송</b>(비행장, 8명), <b>해상 수송</b>(조선소, 12명), <b>지상 수송 차량</b>(차량 공장, 보병 4~8명)이 있어요. 땅 유닛을 고른 뒤 수송 유닛을 누르면 타고, 「하선」으로 원하는 곳에 내려요.</div>
 <h4>🔮 자동 시전</h4><div class="box">술사·치유·지원 유닛은 재사용 대기시간마다 스킬을 알아서 써요. 범위 치유, 결계(받는 피해 -30%), 강화(이속·공속), 범위 피해, 연쇄 번개, 표식(받는 피해 +25%), 포격 유도 등이 있어요. 유닛 설명에 스킬 이름과 효과가 적혀 있어요.</div>
-<h4>밤낮과 날씨</h4><div class="box">낮 4분, 밤 약 2분이 번갈아 와요. 밤에는 시야가 30% 줄어요.<br>🌧 비: 차량 이동 -12% · ❄ 눈: 보병 이동 -15%, 차량 -7% (감속 면역 유닛 제외) · 🌫 안개: 모든 시야 -20% · ⛈ 폭풍: 공중 이동·시야 -20%, 차량 이동 -12%<br>캠페인은 밤이 없고 장에 맞는 날씨로 고정돼요. 난이도 화면에서 끌 수 있어요.</div>
+<h4>밤낮과 날씨</h4><div class="box">낮 4분, 밤 약 2분이 번갈아 와요. 밤에는 시야가 30% 줄어요.<br>🌧 비: 차량 이동 -12% · ❄ 눈: 보병 이동 -15%, 차량 -7% (감속 면역 유닛 제외) · 🌫 안개: 모든 시야 -20% · ⛈ 폭풍: 공중 이동·시야 -20%, 차량 이동 -12%<br>타이틀 화면에서 끌 수 있어요.</div>
 <h4>상성</h4><div class="box">유닛마다 크기 3종 · 장갑 5종 · 무기 5종이 있고, 맞물려 피해가 달라져요. 「상성표」 탭에서 배율을 볼 수 있어요.</div>`;}
 function drawList(){const L=$c('cxList');if(tab!=='fac'){L.style.display='none';return;}L.style.display='';
  const fs=Object.keys(FAC).filter(f=>!globalThis.KEEP8||KEEP8.includes(f));let h='<div class="grp">8개 진영</div>';fs.forEach(f=>h+=`<button data-f="${f}" class="${f===cur?'on':''}">${esc(FAC[f].n)}</button>`);L.innerHTML=h;}
@@ -13551,6 +13551,15 @@ for(const f of KEEP){const F=FAC[f];const sy=F.build.find(k=>ROLE[k]==='sea'),vf
 try{for(const mk of Object.keys(MAPS)){if(mk==='forest')continue;delete MAPS[mk];const b=document.querySelector(`#mapSeg button[data-v="${mk}"]`);if(b)b.remove();}if(cfg.map!=='forest'){cfg.map='forest';try{localStorage.setItem('wd_cfg',JSON.stringify(cfg));}catch(e){}}}catch(e){}
 globalThis.V200=true;
 })();
+
+// ---- QA 수정 (F.V.2.0.0) ----
+try{MAPS.forest.desc='4인 섬 맵. 모서리 언덕 본진에서 언덕길 두 개 — 앞마당(바닷물이 들어와 조선소 가능)과 뒷마당. 앞마당 입구에서 넓은 길이 사분면 중간 길목으로 이어지고, 다리 4개로 바다에 둘러싸인 중앙과 만나요.';}catch(e){}
+// Esc로 열린 창 닫기 (백과사전·전적·팀 편성)
+window.addEventListener('keydown',ev=>{if(ev.key!=='Escape')return;const vis=id=>{const e=document.getElementById(id);return e&&!e.classList.contains('hidden')&&getComputedStyle(e).display!=='none';};
+ let b=null;if(vis('codex'))b=document.getElementById('cxX');else if(vis('stats'))b=document.getElementById('stX');else if(vis('teamDlg'))b=[...document.querySelectorAll('#teamDlg button')].find(x=>x.textContent.trim()==='확인');
+ if(b){b.click();ev.preventDefault();ev.stopImmediatePropagation();}},true);
+// 팀 편성: 맵 인원보다 많은 팀 버튼 숨김
+{const st=document.createElement('style');st.textContent='#teamDlg button[data-v="6"]{display:none!important}';document.head.appendChild(st);}
 
 // ===================== F.V.2.0.0 AI: 빌드 12개 고정 + 사람처럼 플레이 =====================
 // 난이도는 손 빠르기(APM)·반응 속도·판단만 바꾸고, 자원·생산·연구·체력 같은 능력치 보너스는 전혀 없음
