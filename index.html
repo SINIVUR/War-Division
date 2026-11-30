@@ -13630,7 +13630,7 @@ globalThis.V200=true;
 // 더 포레스트 = 스타크래프트 파이썬 크기 (128×128칸): 위치는 128칸 기준 그대로, 기지 크기는 유지
 try{Object.assign(LAYOUTS.python,{_sq:1,_off:(MW-128)/2,_rs:Math.sqrt(MW/128)});}catch(e){}
 // ---- QA 수정 (F.V.2.0.0) ----
-try{MAPS.forest.desc='4인 섬 맵. 모서리 언덕 본진에서 언덕길 두 개 — 앞마당(바닷물이 들어와 조선소 가능)과 뒷마당. 앞마당 입구에서 넓은 길이 사분면 중간 길목으로 이어지고, 다리 4개로 바다에 둘러싸인 중앙과 만나요.';}catch(e){}
+try{MAPS.forest.desc='4인 섬 맵 (스타크래프트 파이썬 크기). 모서리 언덕 본진에서 언덕길 3개 — 앞마당(바닷물이 들어와 조선소 가능) · 뒷마당 · 중앙 언덕 멀티. 앞마당 입구에서 넓은 길이 사분면 중간 길목으로 이어지고, 중앙은 동그랗게 휜 나무다리 4개가 둘러싸 배가 다리 밑으로 네 사분면을 오가요.';}catch(e){}
 // Esc로 열린 창 닫기 (백과사전·전적·팀 편성)
 window.addEventListener('keydown',ev=>{if(ev.key!=='Escape')return;const vis=id=>{const e=document.getElementById(id);return e&&!e.classList.contains('hidden')&&getComputedStyle(e).display!=='none';};
  let b=null;if(vis('codex'))b=document.getElementById('cxX');else if(vis('stats'))b=document.getElementById('stX');else if(vis('teamDlg'))b=[...document.querySelectorAll('#teamDlg button')].find(x=>x.textContent.trim()==='확인');
@@ -13775,6 +13775,8 @@ try{const WR={fr:.16,jp:.31,uk:.33,de:.44,us:.51,cn:.55,it:.68,su:.69};for(const
  if(ch)try{renderRoster();}catch(e){}}}catch(e){}return r;};}
 
 })();
+// 맵 미리보기는 처음 그릴 때 개편 전 맵이라 → 모든 변경이 적용된 뒤 다시 그림
+try{setTimeout(()=>{try{drawPreview();}catch(e){}},0);}catch(e){}
 
 </script>
 </body>
