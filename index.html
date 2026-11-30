@@ -13543,32 +13543,71 @@ function islandize(sp){
     for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const nx=x+dx,ny=y+dy;if(nx<0||ny<0||nx>=MW||ny>=MH)continue;const k=ny*MW+nx;if(cmp[k]<0&&isW(k)){cmp[k]=n;q.push(k);}}}
    sz.push(edge);n++;}
   for(let i=0;i<NN;i++)if(cmp[i]>=0&&!sz[cmp[i]]){if(terr[i]===1)hgt[i]=0;terr[i]=0;BRT[i]=0;}}
+ // 8.5) 중앙 언덕 4개를 온전한 원으로: 둘레 전체에 언덕 턱(절벽), 안쪽은 높은 땅 (한 곳만 계산해 4방향 똑같이)
+ if(compact){const hills=(typeof NAT!=='undefined'?NAT:[]).filter(n=>n.kind==='hill');const m0=sp.slice().sort((a,b)=>(a.cx+a.cy)-(b.cx+b.cy))[0];
+  const h0=hills.slice().sort((a,b)=>Math.hypot(a.cx-m0.cx,a.cy-m0.cy)-Math.hypot(b.cx-m0.cx,b.cy-m0.cy))[0];
+  if(h0){const d=[];for(let y=Math.floor(h0.cy-14);y<=h0.cy+14;y++)for(let x=Math.floor(h0.cx-14);x<=h0.cx+14;x++){if(!inB(x,y))continue;const i=y*MW+x;if(terr[i]===7){const q=Math.hypot(x+.5-h0.cx,y+.5-h0.cy);if(q<13)d.push(q);}}
+   d.sort((a,b)=>a-b);const rH=d.length?d[d.length>>1]:10.5;const ch=[];
+   for(let y=Math.floor(h0.cy-rH-2);y<=h0.cy+rH+2;y++)for(let x=Math.floor(h0.cx-rH-2);x<=h0.cx+rH+2;x++){if(!inB(x,y))continue;const i=y*MW+x;const q=Math.hypot(x+.5-h0.cx,y+.5-h0.cy);
+    if(q<rH-0.55)ch.push([i,(terr[i]===7||terr[i]===0||terr[i]===6)&&!rampT[i]?(terr[i]===7?0:terr[i]):0,rampT[i]?1:0,1]);
+    else if(q<=rH+0.75&&!rampT[i])ch.push([i,7,0,1]);}
+   const rotT=(i,k)=>{let x=i%MW,y=(i/MW)|0;for(let q=0;q<k;q++){const nx=MW-1-y,ny=x;x=nx;y=ny;}return y*MW+x;};
+   for(let k=0;k<4;k++)for(const [i0,t,r,h] of ch){const i=rotT(i0,k);terr[i]=t;rampT[i]=r;hgt[i]=h;BRT[i]=0;}
+   globalThis.__H85={rH,n:ch.length};}}
  // 9) 중앙의 T자 나무다리 4개를 다음 바다 물길까지 살짝 휘어지게 이음 (언덕에서 2칸 이상 떨어져 둥글게) — 다리 칸이라 위로 걷고 밑으로 배가 지나감
  const BR9=[];
  {const live=BRG.filter(r=>Math.hypot(r.cx-C[0],r.cy-C[1])<36&&r.tiles.some(i=>terr[i]===2));
   live.sort((p,q)=>(p.cy-q.cy)||(p.cx-q.cx));const r=live[0];
   const hillNear=(x,y,R)=>{for(let dy=-R;dy<=R;dy++)for(let dx=-R;dx<=R;dx++){if(dx*dx+dy*dy>R*R+0.5)continue;const xx=x+dx,yy=y+dy;if(!inB(xx,yy))continue;const j=yy*MW+xx;if(hgt[j]||terr[j]===7)return true;}return false;};
-  if(r){const h=r.len/2,ax=r.ax,ay=r.ay,P0=[r.cx-ax*h,r.cy-ay*h],E=[r.cx+ax*h,r.cy+ay*h];let tW=-1,land=false;
-   for(let t=0;t<24;t+=0.25){const x=Math.floor(E[0]+ax*t),y=Math.floor(E[1]+ay*t);if(!inB(x,y))break;const tt=terr[y*MW+x];if(tt!==1&&tt!==2)land=true;else if(land){tW=t;break;}}
-   if(tW>0){// 휘는 쪽: 중앙 쪽(언덕 반대)
-    let nx=-ay,ny=ax;const M=[(P0[0]+E[0]+ax*tW)/2,(P0[1]+E[1]+ay*tW)/2];if(nx*(C[0]-M[0])+ny*(C[1]-M[1])<0){nx=-nx;ny=-ny;}
-    // 끝점: 다음 물길 안, 언덕에서 3칸 이상 떨어진 곳까지 중앙 쪽으로 밀어 넣음
-    let P2=[E[0]+ax*(tW+1),E[1]+ay*(tW+1)];for(let k=0;k<8&&hillNear(Math.floor(P2[0]),Math.floor(P2[1]),3);k++){P2=[P2[0]+nx*0.75,P2[1]+ny*0.75];}
-    const along=(P2[0]-P0[0])*ax+(P2[1]-P0[1])*ay,P1=[P0[0]+ax*along*0.8,P0[1]+ay*along*0.8]; // 처음엔 T자 다리 방향 그대로 곧게, 끝에서 휘어 물길로
-    const bz=t=>[(1-t)*(1-t)*P0[0]+2*(1-t)*t*P1[0]+t*t*P2[0],(1-t)*(1-t)*P0[1]+2*(1-t)*t*P1[1]+t*t*P2[1]];
+  if(r){const h=r.len/2,ax=r.ax,ay=r.ay,P0=[r.cx-ax*h,r.cy-ay*h],E=[r.cx+ax*h,r.cy+ay*h];
+   const RW0=r.w/2+0.55;const a0=Math.atan2(P0[1]-C[1],P0[0]-C[0]);const Rr=Math.hypot(P0[0]-C[0],P0[1]-C[1]);
+   const sg=Math.sign(-Math.sin(a0)*ax+Math.cos(a0)*ay)||1;
+   const HC=globalThis.__HC9||1;const clearAt=(R,a)=>{for(let o=-RW0;o<=RW0;o+=0.5){const x=Math.floor(C[0]+Math.cos(a)*(R+o)),y=Math.floor(C[1]+Math.sin(a)*(R+o));if(!inB(x,y)||hillNear(x,y,HC))return false;}return true;};
+   const isW=(R,a)=>{const x=Math.floor(C[0]+Math.cos(a)*R),y=Math.floor(C[1]+Math.sin(a)*R);if(!inB(x,y))return false;const t=terr[y*MW+x];return t===1||t===2;};
+   // 원을 따라 돌며: 땅을 지나 다음 물길(언덕에서 2칸 이상)에 들어간 곳까지
+   let RrF=Rr,best=null;
+   const DT=0.98;for(let R=Rr;R>=Rr-4&&!best;R-=0.25){let ok=true;for(let d=0;d<=DT;d+=0.01){if(!clearAt(R,a0+sg*d)){ok=false;break;}}if(ok)best={R,d:DT};} // 승인된 모양과 같은 길이(약 56°)
+   const tW=best?1:-1;globalThis.__B9T={tW,best,a0,Rr};
+   if(best){RrF=best.R;const da=sg*best.d;
+    const bz=t=>[C[0]+Math.cos(a0+da*t)*RrF,C[1]+Math.sin(a0+da*t)*RrF];
+    let P3=null;
+    const path=t=>{if(!P3||t<=1)return bz(Math.min(1,t));const q=t-1;return [P2[0]+(P3[0]-P2[0])*q,P2[1]+(P3[1]-P2[1])*q];};const TT=P3?2:1;
     const T0=new Set(),RW=r.w/2+0.55;
-    for(let q=0;q<=1;q+=0.01){const [cx,cy]=bz(q);for(let dy=-3;dy<=3;dy++)for(let dx=-3;dx<=3;dx++){const x=Math.floor(cx+dx),y=Math.floor(cy+dy);if(!inB(x,y))continue;if(Math.hypot(x+.5-cx,y+.5-cy)>RW)continue;const i=y*MW+x;if(hgt[i]||terr[i]===7||hillNear(x,y,2))continue;T0.add(i);}}
+    for(let q=0;q<=TT;q+=0.01){const [cx,cy]=path(q);for(let dy=-3;dy<=3;dy++)for(let dx=-3;dx<=3;dx++){const x=Math.floor(cx+dx),y=Math.floor(cy+dy);if(!inB(x,y))continue;{const rr=Math.hypot(x+.5-C[0],y+.5-C[1]);if(Math.abs(rr-RrF)>RW)continue;let ang=Math.atan2(y+.5-C[1],x+.5-C[0])-a0;while(ang>Math.PI)ang-=2*Math.PI;while(ang<-Math.PI)ang+=2*Math.PI;const f=ang/da;if(f<0||f>1)continue;}const i=y*MW+x;if(hgt[i]||terr[i]===7||hillNear(x,y,HC))continue;T0.add(i);}}
     const rotT=(i,k)=>{let x=i%MW,y=(i/MW)|0;for(let q=0;q<k;q++){const nx2=MW-1-y,ny2=x;x=nx2;y=ny2;}return y*MW+x;};
     const rotP=(x,y,k)=>{for(let q=0;q<k;q++){const nx2=MW-y,ny2=x;x=nx2;y=ny2;}return [x,y];};
     for(const old of live){const i0=BRG.indexOf(old);if(i0>=0)BRG.splice(i0,1);}
     const NS=10;
     for(let k=0;k<4;k++){for(const i0 of T0){const i=rotT(i0,k);terr[i]=2;occ[i]=0;}
      // 휜 상판: 짧은 판자 여러 장을 곡선을 따라
-     for(let j=0;j<NS;j++){const A=bz(j/NS),B=bz((j+1)/NS);const [ax2,ay2]=rotP(A[0],A[1],k),[bx2,by2]=rotP(B[0],B[1],k);const dx=bx2-ax2,dy=by2-ay2,dl=Math.hypot(dx,dy)||1;
+     const NT=NS+(P3?3:0);for(let j=0;j<NT;j++){const A=j<NS?bz(j/NS):path(1+(j-NS)/3),B=j<NS?bz((j+1)/NS):path(1+(j+1-NS)/3);const [ax2,ay2]=rotP(A[0],A[1],k),[bx2,by2]=rotP(B[0],B[1],k);const dx=bx2-ax2,dy=by2-ay2,dl=Math.hypot(dx,dy)||1;
       const tiles=[];for(let t=0;t<=dl;t+=0.35)for(let o=-r.w/2;o<=r.w/2;o+=0.35){const x=Math.floor(ax2+dx/dl*t-dy/dl*o),y=Math.floor(ay2+dy/dl*t+dx/dl*o);if(inB(x,y)&&terr[y*MW+x]===2&&!tiles.includes(y*MW+x))tiles.push(y*MW+x);}
-      if(tiles.length){for(const i of tiles)BRT[i]=1;BRG.push({cx:(ax2+bx2)/2,cy:(ay2+by2)/2,ax:dx/dl,ay:dy/dl,len:dl+0.5,w:r.w,tiles,mine9:1});}}
+      if(tiles.length){for(const i of tiles)BRT[i]=1;BRG.push({cx:(ax2+bx2)/2,cy:(ay2+by2)/2,ax:dx/dl,ay:dy/dl,len:dl+0.5,w:2*RW+0.2,tiles,mine9:1});}}
      BR9.push(0);}
-    for(let j=BRG.length-1;j>=0;j--){const d=BRG[j];if(!d.mine9&&Math.hypot(d.cx-C[0],d.cy-C[1])<40)BRG.splice(j,1);}}}}
+    // 상판 밖으로 삐져나온 다리 칸(예전 T자 조각 등)은 주변 따라 물 또는 땅으로 → 다리 주변이 깔끔
+    {const D9=BRG.filter(d=>d.mine9);const cov=(x,y)=>D9.some(d=>{const dx=x-d.cx,dy=y-d.cy;return Math.abs(dx*d.ax+dy*d.ay)<=d.len/2+0.15&&Math.abs(-dx*d.ay+dy*d.ax)<=d.w/2+0.15;});
+     const fix=[];for(let i=0;i<NN;i++){if(terr[i]!==2)continue;const x=i%MW,y=(i/MW)|0;if(Math.hypot(x+.5-C[0],y+.5-C[1])>40)continue;if(cov(x+.5,y+.5))continue;let w=0;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){if(!dx&&!dy)continue;const j=(y+dy)*MW+x+dx;if(terr[j]===1)w++;}fix.push([i,w>=3?1:0]);}
+     for(const [i,t] of fix){terr[i]=t;BRT[i]=0;}
+     for(const d of D9)d.tiles=d.tiles.filter(i=>terr[i]===2);}
+    const ALL9=new Set();for(let k=0;k<4;k++)for(const i0 of T0)ALL9.add(rotT(i0,k));
+    for(let j=BRG.length-1;j>=0;j--){const d=BRG[j];if(d.mine9)continue;if(Math.hypot(d.cx-C[0],d.cy-C[1])<40||d.tiles.some(i=>ALL9.has(i)))BRG.splice(j,1);}}}}
+ // 10) 중앙 언덕 4개: 외곽선은 모두 닫고, 자기 사분면 본진 쪽으로 언덕길 1개 + 본진에서도 언덕 쪽으로 언덕길 1개, 그 사이 땅길 (한 곳만 만들어 4방향 똑같이)
+ if(compact){const hills=(typeof NAT!=='undefined'?NAT:[]).filter(n=>n.kind==='hill');
+  const m0=sp.slice().sort((a,b)=>(a.cx+a.cy)-(b.cx+b.cy))[0];// 왼쪽 위 본진
+  const h0=hills.slice().sort((a,b)=>Math.hypot(a.cx-m0.cx,a.cy-m0.cy)-Math.hypot(b.cx-m0.cx,b.cy-m0.cy))[0];
+  if(m0&&h0){const ch=[];const set=(i,t,r,h)=>ch.push([i,t,r,h]);
+   // 언덕 외곽: 기존 언덕길을 절벽으로 닫음
+   for(let y=Math.floor(h0.cy-15);y<=h0.cy+15;y++)for(let x=Math.floor(h0.cx-15);x<=h0.cx+15;x++){if(!inB(x,y))continue;const i=y*MW+x;if(rampT[i]&&Math.hypot(x+.5-h0.cx,y+.5-h0.cy)<15)set(i,7,0,1);}
+   const ux=(m0.cx-h0.cx),uy=(m0.cy-h0.cy),L=Math.hypot(ux,uy),vx=ux/L,vy=uy/L;
+   const firstCliff=(cx,cy,dx,dy)=>{for(let t=0;t<30;t+=0.25){const x=Math.floor(cx+dx*t),y=Math.floor(cy+dy*t);if(!inB(x,y))return -1;if(terr[y*MW+x]===7)return t;}return -1;};
+   const carve=(cx,cy,dx,dy,t1)=>{const out=[];for(let t=t1-1.2;t<=t1+2.6;t+=0.25)for(let o=-1.9;o<=1.9;o+=0.25){const x=Math.floor(cx+dx*t-dy*o),y=Math.floor(cy+dy*t+dx*o);if(!inB(x,y))continue;const i=y*MW+x;if(terr[i]===7)set(i,0,1,1);}return [cx+dx*(t1+3),cy+dy*(t1+3)];};
+   const th=firstCliff(h0.cx,h0.cy,vx,vy),tm=firstCliff(m0.cx,m0.cy,-vx,-vy);
+   if(th>0&&tm>0){const A=carve(h0.cx,h0.cy,vx,vy,th),B=carve(m0.cx,m0.cy,-vx,-vy,tm);
+    // 두 언덕길 사이 낮은 땅길 (물·바위·숲 치움)
+    const D=Math.hypot(B[0]-A[0],B[1]-A[1]);for(let t=0;t<=D;t+=0.25)for(let o=-2.2;o<=2.2;o+=0.25){const x=Math.floor(A[0]+(B[0]-A[0])/D*t-(B[1]-A[1])/D*o),y=Math.floor(A[1]+(B[1]-A[1])/D*t+(B[0]-A[0])/D*o);if(!inB(x,y))continue;const i=y*MW+x;if(!hgt[i]&&(terr[i]===1||terr[i]===3||terr[i]===4||terr[i]===5))set(i,0,0,0);}}
+   const rotT=(i,k)=>{let x=i%MW,y=(i/MW)|0;for(let q=0;q<k;q++){const nx=MW-1-y,ny=x;x=nx;y=ny;}return y*MW+x;};
+   for(let k=0;k<4;k++)for(const [i0,t,r,h] of ch){const i=rotT(i0,k);terr[i]=t;rampT[i]=r;hgt[i]=h;BRT[i]=0;}
+   globalThis.__H10={m0:[m0.cx,m0.cy],h0:[h0.cx,h0.cy],th,tm,n:ch.length};}}
  globalThis.__isl={keep,wat,brg,ban,lanes,C,CR};
  BRG=BRG.filter(d=>d.tiles.some(t=>terr[t]===2));
  for(const [mx,my,ax,ay,L] of (BR9.length?[]:decks)){let t0=0,t1=L;
