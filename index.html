@@ -2099,7 +2099,7 @@ function gatherTick(u,dt){
   if(u.timer<=0){
    if(r.type==='res'){const n=Math.min(Math.round(fxCarry(u,'coal')*techGatherMul(u)),r.amount);r.amount-=n;u.carry=n;u.carryT='coal';if(r.amount<=0){r.dead=true;setOcc(r,0);}}
    else{u.carry=fxCarry(u,'ether');u.carryT='ether';}
-   u.phase='back';u.path=null;u.repathT=0;
+   u.phase='back';u.path=null;u.repathT=0;{const nd=nearestDrop(u);if(nd)u.drop=nd.id;} // 캐고 나면 가장 가까운 본진으로 운반
   }
   return;
  }
@@ -11561,7 +11561,7 @@ bc.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();con
 bm.addEventListener('pointerdown',e=>{if(e.target===bm||e.target.classList.contains('bmT')){e.preventDefault();e.stopPropagation();closeBig();}});
 // 미니맵 길게 누르기 → 큰 지도 (길게 누른 뒤 손을 떼도 원래 미니맵 탭 동작은 하지 않음)
 let lpT=null,lpOpened=false,lpXY=null;
-mini.addEventListener('pointerdown',e=>{if(e.button&&e.button!==0)return;lpOpened=false;lpXY=[e.clientX,e.clientY];clearTimeout(lpT);lpT=setTimeout(()=>{lpOpened=true;openBig();},450);},true);
+mini.addEventListener('pointerdown',e=>{if(e.button&&e.button!==0)return;lpOpened=false;lpXY=[e.clientX,e.clientY];clearTimeout(lpT);if(typeof PC!=='undefined'&&PC)return;/* PC: 미니맵을 꾹 눌러도 큰 지도 안 띄움 (누른 채 끌어 화면 이동) */lpT=setTimeout(()=>{lpOpened=true;openBig();},450);},true);
 mini.addEventListener('pointermove',e=>{if(lpXY&&Math.hypot(e.clientX-lpXY[0],e.clientY-lpXY[1])>8)clearTimeout(lpT);},true);
 const endLp=e=>{clearTimeout(lpT);lpXY=null;if(lpOpened){lpOpened=false;e.stopImmediatePropagation();try{miniTap=null;miniDrag=false;}catch(_){}}};
 mini.addEventListener('pointerup',endLp,true);mini.addEventListener('pointercancel',endLp,true);
@@ -13769,6 +13769,11 @@ function workerDef(p,c){const h=H(p);if(!h||G.time>360)return;const hq=c.blds.fi
 // ---- 6) 진영 밸런스 (AI 검증 480판 승률: 프랑스 16% · 일본 31% · 영국 33% · 독일 44% · 미국 51% · 중국 55% · 이탈리아 68% · 소련 69%) ----
 try{const WR={fr:.16,jp:.31,uk:.33,de:.44,us:.51,cn:.55,it:.68,su:.69};for(const f in WR){const m=Math.max(0.85,Math.min(1.3,Math.pow(0.5/WR[f],0.4)));FBAL2[f]=+((FBAL2[f]||1)*m).toFixed(3);}if(typeof balG!=='undefined')balG=null;}catch(e){console.error(e);}
 
+
+// ---- 6-2) 밸런스 키트 214판 반영 (일본 63% · 소련 57% · 중국 54% · 프랑스 49% · 미국 46% · 영국 44% · 독일 43% · 이탈리아 44%) — 키트 제안 배율 그대로
+try{const S2={jp:0.92,su:0.96,cn:0.98,fr:1.01,us:1.02,uk:1.03,de:1.04,it:1.03};for(const f in S2)FBAL2[f]=+((FBAL2[f]||1)*S2[f]).toFixed(3);if(typeof balG!=='undefined')balG=null;
+ // 대공차가 지상까지 너무 잘 잡음 (효율 1·3위, 많이 뽑힘) → 피해 10% 낮춤
+ for(const k of ['us_halftrack','uk_bofors'])if(UD[k]&&UD[k].dmg)UD[k].dmg=Math.max(1,Math.round(UD[k].dmg*0.9));}catch(e){console.error(e);}
 // ---- 7) PC: 적 진영은 처음 눈으로 보기 전까지 ??? ----
 {const _u=update;update=function(dt){const r=_u.apply(this,arguments);try{if(G&&!G.over&&(G._fsT||0)<=G.time){G._fsT=G.time+0.5;let ch=false;
  for(const q of G.pl){if(q.human||q._seen0||!enemy(0,q.id))continue;for(const e of ents){if(e.dead||e.team!==q.id)continue;if(vis0(e)){q._seen0=1;ch=true;if(PC)toast(`🔍 정찰 결과: 상대는 ${FAC[q.fac].n}`);break;}}}
