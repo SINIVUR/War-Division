@@ -5191,12 +5191,14 @@ function cmdList(){
  return out.slice(0,9);
 }
 const STATE_TXT={idle:'대기',move:'이동 중',amove:'어택 이동 중',attack:'교전 중',gather:'채집 중',build:'건설 중',site:'건설하러 가는 중',cast:'스킬 시전 이동 중'};
+// PC: 적 진영은 정찰로 처음 보기 전까지 숨김
+function facLbl(p){return (!PC||!enemy(0,p.id)||p._seen0||(G&&G.over))?FAC[p.fac].n:'???';}
 function renderHud(){try{renderRoster();renderProd();}catch(_){}
  const tm=P(0),sp=supplyOf(0);
  $('rCoal').textContent=Math.floor(tm.coal);$('rEth').textContent=Math.floor(tm.ether);
  const se=$('rSup');se.textContent=`${Math.ceil(sp.used)}/${sp.cap}`;se.className=sp.used>=sp.cap?'full':'';
  const t=Math.floor(G.time);$('rTime').textContent=`${String(Math.floor(t/60)).padStart(2,'0')}:${String(t%60).padStart(2,'0')}`;
- const foes0=G.pl.filter(p=>!p.human&&enemy(0,p.id));$('rInfo').innerHTML=!PC?`<span style="color:#ff8a7a">적 ${foes0.filter(p=>p.alive).length}/${foes0.length}</span>`:G.pl.filter(p=>!p.human).map(p=>`<span style="color:${TCOL[p.id]};${p.alive?'':'text-decoration:line-through;opacity:.5'}">${enemy(0,p.id)?'■':'🤝'}${FAC[p.fac].n}</span>`).join(' ');
+ const foes0=G.pl.filter(p=>!p.human&&enemy(0,p.id));$('rInfo').innerHTML=!PC?`<span style="color:#ff8a7a">적 ${foes0.filter(p=>p.alive).length}/${foes0.length}</span>`:G.pl.filter(p=>!p.human).map(p=>`<span style="color:${TCOL[p.id]};${p.alive?'':'text-decoration:line-through;opacity:.5'}">${enemy(0,p.id)?'■':'🤝'}${facLbl(p)}</span>`).join(' ');
  const h=$('hint');let ht='';
  if(G.placing)ht=`${BD[G.placing].n} — 초록색 칸을 탭하거나 끌어서 놓으세요`;
  else if(G.pending)ht={gather:'채집할 광맥이나 정제소를 탭하세요 (빈 땅이면 가까운 광맥)',rally:'집결지를 탭하세요',reloc:'옮길 위치를 탭하세요',ability:'스킬을 쓸 곳을 탭하세요'}[G.pending.t];
@@ -5223,7 +5225,7 @@ function renderHud(){try{renderRoster();renderProd();}catch(_){}
  }else if(s.length>1){
   const cnt={};for(const e of s)cnt[e.kind]=(cnt[e.kind]||0)+1;
   html=`<div class="nm">${s.length}기 선택</div><div class="grid">`+Object.entries(cnt).map(([k,n])=>`<span class="chip" data-k="${k}">${short((UD[k]||BD[k]).n)} ×${n}</span>`).join('')+'</div>';
- }else html=PC?`<div class="nm" style="color:${TCOL[0]}">${FAC[P(0).fac].n}</div><div class="st">${MAPS[G.cfg.map].n} · 상대 ${G.pl.filter(p=>!p.human&&p.alive).map(p=>FAC[p.fac].n).join(', ')}</div><div class="st" style="color:#8a7a5a">좌클릭 선택 · 드래그 범위 선택 · 우클릭 명령 · 마우스 휠 확대·축소 · 화면 끝으로 마우스를 옮기면 스크롤</div>`:'';
+ }else html=PC?`<div class="nm" style="color:${TCOL[0]}">${FAC[P(0).fac].n}</div><div class="st">${MAPS[G.cfg.map].n} · 상대 ${G.pl.filter(p=>!p.human&&p.alive).map(p=>facLbl(p)).join(', ')}</div><div class="st" style="color:#8a7a5a">좌클릭 선택 · 드래그 범위 선택 · 우클릭 명령 · 마우스 휠 확대·축소 · 화면 끝으로 마우스를 옮기면 스크롤</div>`:'';
  if(s.length)html+='<button id="desel">✕</button>';
  info.classList.toggle('multi',s.length>1&&s.every(e=>e.type==='bld'));
  if(info._h!==html){info.innerHTML=html;info._h=html;}
@@ -6393,7 +6395,7 @@ function hmAirOnly(u,x,y){const tg=UD[u.kind].tg||'g';if(tg.includes('a'))return
 function hmStragglers(p,army,lst,base){const ai=p.ai,rp=ai.rp||[base.x+(WW/2-base.x)*0.16,base.y+(WH/2-base.y)*0.16];
  const home=u=>{u.wave=0;u.reinf=0;u.stage=1;orderMove(u,rp[0]+rnd(-70,70),rp[1]+rnd(-70,70),false);};
  const wv=army.filter(u=>u.wave);if(!wv.length)return lst;
- if(wv.length<6&&!ai.crush&&!(ai.poke&&G.time<360)){for(const u of wv)if(u.state!=='attack'||dist(u.x,u.y,base.x,base.y)>1500)home(u);return [];}
+ if(wv.length<6&&!ai.crush&&!(ai.poke&&G.time<360)&&!(ai.timingDone&&G.time<ai.timingDone+150&&wv.length>=2&&['rax2','rax3','biomech','mech','harass'].includes(ai.buildId))){for(const u of wv)if(u.state!=='attack'||dist(u.x,u.y,base.x,base.y)>1500)home(u);return [];}
  let cx=0,cy=0;for(const u of wv){cx+=u.x;cy+=u.y;}cx/=wv.length;cy/=wv.length;const core=wv.filter(u=>dist(u.x,u.y,cx,cy)<700);
  if(core.length>=3){cx=0;cy=0;for(const u of core){cx+=u.x;cy+=u.y;}cx/=core.length;cy/=core.length;}
  const far=lst.filter(u=>dist(u.x,u.y,cx,cy)>800);if(far.length&&far.length<6&&!ai.crush){for(const u of far)home(u);return lst.filter(u=>!far.includes(u));}
@@ -8722,11 +8724,11 @@ function opRun(p,c){const ai=p.ai,L=ai.op;if(!L)return;
  const s=L[ai.opI],kind=s[0],w=s[1]||0;
  if(ai.opSt!==ai.opI){ai.opSt=ai.opI;ai.opT=G.time;}
  const next=()=>{ai.opI++;ai.opSt=-1;};
- if(kind!=='go'&&G.time-ai.opT>45){next();return;} // 막힌 단계는 건너뜀 (요건 미충족·자리 없음)
+ if(kind!=='go'&&G.time-ai.opT>60){next();return;} // 막힌 단계는 건너뜀 (요건 미충족·자리 없음)
  if(kind==="cut"){const W=w+(ai.opWkB||0);if(c.wk.length>=W){ai.wkCut=W;next();}return;}
  if(kind==='wk'){ai.wkCut=0;next();return;}
  if(kind==='go'){const n=c.army.length;if(n>=w||G.time-ai.opT>120){ai.nextWave=Math.min(ai.nextWave||1e9,G.time);ai.waveSize=Math.min(ai.waveSize||w,w);next();}return;}
- if(c.wk.length<w+(ai.opWkB||0))return;
+ if(c.wk.length<w+(ai.opWkB||0)){ai.opT=G.time;return;} // 일꾼 수를 기다리는 동안은 건너뛰기 시간에 안 셈
  // 누적 개수: 이 단계까지 같은 역할이 몇 번 나왔는지
  let cnt=0;for(let i=0;i<=ai.opI;i++)if(L[i][0]===kind)cnt++;
  if(kind==='exp'){const hq=c.blds.filter(b=>BD[b.kind].drop).length+c.wk.filter(u=>u.state==='site'&&u.site&&BD[u.site.kind].drop).length;if(hq>cnt){next();return;}const r=opExpand(p,c);if(r==='skip'||r===true)next();return;}
@@ -12667,14 +12669,17 @@ const combat=(p)=>{const o=[];for(const u of ents){if(u.dead||u.team!==p.id||u.t
 const lay=u=>UD[u.kind].layer==='a'?'a':UD[u.kind].layer==='n'?'n':'g';
 const M=p=>p.ai.M||(p.ai.M={ph:'idle'});
 // 웨이브 최소 규모: 시간이 갈수록 크게 (찔끔찔끔 보내지 않음)
-const minWave=p=>{const t=G.time;return t<300?10:t<540?16:t<780?22:28;};
+const minWave=p=>{const t=G.time;
+ // 빌드의 타이밍 공격은 빌드가 정한 규모로 나감 (러시는 러시답게)
+ try{const ai=p.ai,b=ai&&ai.buildId&&AI_BUILDS.find(x=>x.id===ai.buildId),pr=p.prof||{};if(b&&!ai.timingDone&&t<(pr.first||b.first)+180){return Math.max(4,Math.round((pr.size||b.size)*0.8));}}catch(e){}
+ return t<300?10:t<540?16:t<780?22:28;};
 globalThis.AI_NOSPLIT=true;
 // 증원은 본대의 절반 이상이 모였을 때만 한 번에
 globalThis.aiReinfMin=function(p,army){const wv=army.filter(u=>u.wave).length;return Math.max(12,Math.ceil(wv*0.6));};
 function rallyFor(p,ready,t){const cx=ready.reduce((s,u)=>s+u.x,0)/ready.length,cy=ready.reduce((s,u)=>s+u.y,0)/ready.length;
  const D=dist(cx,cy,t.x,t.y),k=Math.min(0.35,700/Math.max(1,D));let x=cx+(t.x-cx)*k,y=cy+(t.y-cy)*k;
  const n=nearestPass('g',Math.floor(x/T),Math.floor(y/T),Math.floor(cx/T),Math.floor(cy/T),12);if(n){x=(n[0]+.5)*T;y=(n[1]+.5)*T;}return [x,y];}
-function gather(p,ready,t){if(!ready.length||!t)return;const m=M(p),pt=rallyFor(p,ready,t);try{const W=globalThis.AIWAVES||(globalThis.AIWAVES=[]);if(W.length>200)W.shift();W.push([p.id,Math.round(G.time),ready.length]);}catch(e){}
+function gather(p,ready,t){if(!ready.length||!t)return;const m=M(p),pt=rallyFor(p,ready,t);try{if(p.ai&&!p.ai.timingDone&&G.time>=60)p.ai.timingDone=G.time;}catch(e){}try{const W=globalThis.AIWAVES||(globalThis.AIWAVES=[]);if(W.length>200)W.shift();W.push([p.id,Math.round(G.time),ready.length]);}catch(e){}
  m.ph='gather';m.pt=pt;m.tg={x:t.x,y:t.y,id:t.id};m.t0=G.time;m.ids=new Set(ready.map(u=>u.id));
  ready.forEach((u,i)=>{u.wave=1;u.stage=0;u.reinf=0;u.raid=0;u.cohT=G.time+1e6;u.capSp=0;const a=i*2.4,r=18*Math.sqrt(i);
   if(lay(u)==='n'){orderMove(u,t.x,t.y,true);return;}orderMove(u,pt[0]+Math.cos(a)*r,pt[1]+Math.sin(a)*r,true);});}
@@ -12705,7 +12710,7 @@ function tick(p){const m=M(p),ai=p.ai;ai.lateT=G.time+1e6;ai.pushT=G.time+1e6;
  let cx=0,cy=0;for(const u of land){cx+=u.x;cy+=u.y;}cx/=land.length;cy/=land.length;
  let tg=null,bd=1e18;for(const b of ents){if(b.dead||b.type!=='bld'||!enemy(p.id,b.team))continue;if(ai.kb&&!ai.kb.has(b.id)&&!BD[b.kind].drop)continue;const dd=BD[b.kind];let d2=(b.x-cx)**2+(b.y-cy)**2;if(dd.drop)d2*=0.3;else if(dd.train)d2*=0.4;try{d2*=playerPen(p,b.team);}catch(e){}if(d2<bd){bd=d2;tg=b;}}
  if(!tg)return;const navy=combat(p).filter(u=>lay(u)==='n');grpOrder(land.length,()=>gather(p,land.concat(navy),tg));ai.lastWave=G.time;}
-{const _ah=aiHuman;aiHuman=function(p,c){try{if(p&&p.ai&&!p.human&&!(G.camp&&G.camp.hist))p.ai.raidT=G.time+1e6;}catch(e){}const r=_ah.apply(this,arguments);try{if(!p.human&&p.alive&&p.ai&&!(G.camp&&G.camp.hist)){p.ai._mT=(p.ai._mT||0)+1;if(p.ai._mT>=4){p.ai._mT=0;tick(p);}}}catch(e){console.error(e);}return r;};}
+{const _ah=aiHuman;aiHuman=function(p,c){try{if(p&&p.ai&&!p.human&&!(G.camp&&G.camp.hist)&&p.ai.buildId!=='harass')p.ai.raidT=G.time+1e6;}catch(e){}const r=_ah.apply(this,arguments);try{if(!p.human&&p.alive&&p.ai&&!(G.camp&&G.camp.hist)){p.ai._mT=(p.ai._mT||0)+1;if(p.ai._mT>=4){p.ai._mT=0;tick(p);}}}catch(e){console.error(e);}return r;};}
 globalThis.AIMASS={M,tick};
 })();
 
@@ -13558,9 +13563,17 @@ const KEEP12=['dbl','rax2','rax3','air','mech','std','upg','navy','turtle','hara
 try{for(let i=AI_BUILDS.length-1;i>=0;i--)if(!KEEP12.includes(AI_BUILDS[i].id))AI_BUILDS.splice(i,1);
  for(const b of AI_BUILDS)if(b.sea)delete b.sea;}catch(e){console.error(e);}
 globalThis.AI_BUILD12=KEEP12;
+// 480판 결과 반영: 약한 빌드(공중 31%·테크 38%)는 덜 위험하게, 강한 빌드(원병영 더블 62%·혼합 59%)는 살짝 늦게
+try{const B=id=>AI_BUILDS.find(b=>b.id===id);
+ Object.assign(B('air'),{ord:['inf','gas','veh','air','def','air','up','inf','sea','air'],first:360,size:14});
+ Object.assign(B('tech'),{first:420,size:22,wk:2});
+ Object.assign(B('std'),{first:330,size:20});
+ Object.assign(B('biomech'),{first:310,size:20});
+ Object.assign(B('mech'),{first:330,size:12});
+ Object.assign(B('rax2'),{first:180,size:7});}catch(e){console.error(e);}
 // 진영마다 잘 맞는 빌드를 더 자주 고름 (사람도 진영 특성에 맞는 운영을 함)
-const FW={us:{mech:3,air:3,std:2,dbl:2,tech:2,biomech:2},su:{rax2:3,biomech:3,rax3:2,turtle:2,mech:2},de:{mech:3,upg:3,tech:2,std:2},it:{harass:3,air:2,rax2:2,std:2},
- fr:{turtle:3,upg:2,dbl:2,std:2},uk:{navy:3,air:3,turtle:2,dbl:2},jp:{rax3:3,harass:2,navy:2,air:2,rax2:2},cn:{dbl:3,rax3:2,turtle:2,biomech:2}};
+// AI 검증 480판 결과로 정함: 그 진영에서 실제로 잘 이긴 빌드를 더 자주 고름
+const FW={"fr":{"rax3":0.4,"std":2.6,"tech":0.4,"upg":0.4,"navy":0.6,"turtle":2.5,"harass":0.4,"rax2":0.4,"dbl":0.4,"biomech":2.7,"mech":0.4,"air":1.5},"de":{"tech":1.2,"navy":0.8,"rax2":0.4,"dbl":1.7,"biomech":1.9,"mech":0.6,"air":0.4,"harass":1.1,"upg":1.0,"std":1.4,"rax3":0.4,"turtle":1.1},"jp":{"rax2":1.1,"tech":0.9,"air":0.6,"mech":1.0,"navy":0.5,"rax3":1.0,"harass":1.3,"std":1.5,"dbl":1.3,"upg":1.1,"biomech":1.3,"turtle":1.1},"it":{"tech":0.4,"rax3":1.1,"harass":1.3,"navy":0.9,"air":0.6,"mech":0.5,"rax2":0.9,"dbl":1.5,"turtle":1.5,"std":1.3,"upg":1.4,"biomech":1.0},"uk":{"std":1.8,"turtle":1.2,"dbl":1.3,"rax2":0.4,"navy":1.7,"mech":0.4,"air":0.4,"biomech":0.4,"tech":0.4,"upg":1.5,"rax3":1.7,"harass":0.7},"us":{"mech":0.9,"std":1.9,"tech":0.4,"air":0.7,"rax2":0.6,"dbl":1.1,"navy":1.0,"turtle":1.2,"upg":1.3,"biomech":1.2,"rax3":1.2,"harass":0.8},"su":{"std":0.7,"upg":1.0,"turtle":0.6,"mech":1.1,"rax2":0.9,"rax3":1.2,"dbl":0.8,"biomech":1.3,"tech":1.3,"air":1.1,"harass":1.0,"navy":1.1},"cn":{"rax2":0.7,"biomech":0.8,"dbl":1.2,"tech":0.8,"std":1.1,"turtle":1.1,"navy":0.8,"harass":1.4,"mech":1.5,"rax3":1.3,"air":0.4,"upg":1.0}};
 aiPickBuild=function(p){const w=FW[p.fac]||{};let tot=0;const L=AI_BUILDS.map(b=>{const v=w[b.id]||1;tot+=v;return [b,v];});let r=Math.random()*tot;for(const [b,v] of L){r-=v;if(r<=0)return b;}return L[0][0];};
 // 낮은 난이도도 빌드를 가지고 시작 (난이도는 손 빠르기만 다름)
 {const _ng=newGame;newGame=function(){const r=_ng.apply(this,arguments);try{if(G&&!G.camp)for(const p of G.pl){if(p.human||!p.ai)continue;if(!p.ai.buildId)aiApplyBuild(p,aiPickBuild(p));
@@ -13573,27 +13586,30 @@ const resNear=(x,y)=>{let best=null,bd=1e18;for(const e of ents){if(e.dead||e.ty
 
 // ---- 2) 일꾼 정찰 (사람처럼 일꾼 9~12명쯤에 일꾼 하나를 보냄) ----
 function scout(p,c){const h=H(p);if(!h||h.scDone)return;const ai=p.ai;
- const want=ai.style==='aggro'?9:ai.style==='greedy'?12:11;
- if(!h.sc){if(c.wk.length<want||G.time<45)return;
+ const want=ai.style==='aggro'?8:ai.style==='greedy'?11:10;
+ if(!h.scs){if(c.wk.length<want||G.time<40)return;
   const own=new Set(G.pl.filter(q=>q.alive&&!enemy(p.id,q.id)).map(q=>q.spawn));const tg=[];
   for(let k=0;k<G.lay.length;k++){if(own.has(k))continue;const L=G.lay[k];tg.push([(L.hq[0]+1.5)*T,(L.hq[1]+1.5)*T]);}
-  tg.sort((a,b)=>dist(a[0],a[1],p.base.x,p.base.y)-dist(b[0],b[1],p.base.x,p.base.y));
-  const w=c.wk.filter(u=>u.state==='gather'&&!u.carry&&!u.scouting).sort((a,b)=>dist(a.x,a.y,tg[0]?tg[0][0]:0,tg[0]?tg[0][1]:0)-dist(b.x,b.y,tg[0]?tg[0][0]:0,tg[0]?tg[0][1]:0))[0];
-  if(!w||!tg.length)return;h.sc={id:w.id,tg,i:0,ph:'go',t:G.time};w.scouting=true;h.scoutT=Math.round(G.time);orderMove(w,tg[0][0],tg[0][1],false);return;}
- const s=h.sc,u=byId.get(s.id);if(!u||u.dead){h.scDone=1;return;}
- if(G.time-s.t>300){home(u);h.scDone=1;return;}
- const t=s.tg[s.i];
- if(s.ph==='go'){
-  // 적 건물이 보이면 그곳이 적 본진
-  let eb=0;for(const e of ents){if(e.dead||e.type!=='bld'||!enemy(p.id,e.team))continue;if(dist(e.x,e.y,u.x,u.y)<420&&seen(e,p.id)){eb++;s.team=e.team;s.c=[e.x,e.y];break;}}
-  if(eb){if(h.foundT<0)h.foundT=Math.round(G.time);s.ph='circle';s.k=0;s.t2=G.time;return;}
-  if(dist(u.x,u.y,t[0],t[1])<160){s.i++;if(s.i>=s.tg.length){home(u);h.scDone=1;return;}orderMove(u,s.tg[s.i][0],s.tg[s.i][1],false);}
-  else if(u.state==='idle')orderMove(u,t[0],t[1],false);return;}
- if(s.ph==='circle'){ // 본진을 한 바퀴 돌며 건물 확인
-  readBuild(p,s.team);
-  if(G.time-s.t2>14||s.k>=6||u.hp<u.maxhp*0.5){home(u);h.scDone=1;return;}
-  if(u.state==='idle'||dist(u.x,u.y,s.px||0,s.py||0)<60){const a=s.k*Math.PI/3;s.px=s.c[0]+Math.cos(a)*300;s.py=s.c[1]+Math.sin(a)*300;s.k++;orderMove(u,s.px,s.py,false);}}
-}
+  if(!tg.length)return;tg.sort((a,b)=>dist(a[0],a[1],p.base.x,p.base.y)-dist(b[0],b[1],p.base.x,p.base.y));
+  // 후보가 3곳 이상이면 일꾼 둘이 나눠서 (가까운 곳 + 그다음 곳, 가장 먼 곳은 남은 쪽이 이어서)
+  const lists=tg.length>=3?[[tg[0],tg[2]],[tg[1]]]:[tg];h.scs=[];
+  for(const L of lists){const w=c.wk.filter(u=>u.state==='gather'&&!u.carry&&!u.scouting).sort((a,b)=>dist(a.x,a.y,L[0][0],L[0][1])-dist(b.x,b.y,L[0][0],L[0][1]))[0];
+   if(!w)break;w.scouting=true;h.scs.push({id:w.id,tg:L,i:0,ph:'go',t:G.time});orderMove(w,L[0][0],L[0][1],false);}
+  if(!h.scs.length){h.scs=null;return;}h.scoutT=Math.round(G.time);return;}
+ let live=0;
+ for(const s of h.scs){if(s.done)continue;const u=byId.get(s.id);if(!u||u.dead){s.done=1;continue;}live++;
+  if(G.time-s.t>300){home(u);s.done=1;continue;}
+  // 다른 정찰병이 이미 찾았으면 돌아감
+  if(s.ph==='go'&&h.foundT>0&&h.scFound!==s){home(u);s.done=1;continue;}
+  const t=s.tg[s.i];
+  if(s.ph==='go'){let eb=0;for(const e of ents){if(e.dead||e.type!=='bld'||!enemy(p.id,e.team))continue;if(dist(e.x,e.y,u.x,u.y)<420&&seen(e,p.id)){eb++;s.team=e.team;s.c=[e.x,e.y];break;}}
+   if(eb){if(h.foundT<0){h.foundT=Math.round(G.time);h.scFound=s;h.sc={team:s.team};}s.ph='circle';s.k=0;s.t2=G.time;continue;}
+   if(dist(u.x,u.y,t[0],t[1])<160){s.i++;if(s.i>=s.tg.length){home(u);s.done=1;continue;}orderMove(u,s.tg[s.i][0],s.tg[s.i][1],false);}
+   else if(u.state==='idle')orderMove(u,t[0],t[1],false);continue;}
+  if(s.ph==='circle'){readBuild(p,s.team);
+   if(G.time-s.t2>14||s.k>=6||u.hp<u.maxhp*0.5){home(u);s.done=1;continue;}
+   if(u.state==='idle'||dist(u.x,u.y,s.px||0,s.py||0)<60){const a=s.k*Math.PI/3;s.px=s.c[0]+Math.cos(a)*300;s.py=s.c[1]+Math.sin(a)*300;s.k++;orderMove(u,s.px,s.py,false);}}}
+ if(!live&&h.scs.every(s=>s.done))h.scDone=1;}
 function home(u){u.scouting=false;const r=resNear(P(u.team).base.x,P(u.team).base.y);if(r)orderGather(u,r);else orderMove(u,P(u.team).base.x,P(u.team).base.y,false);}
 
 // ---- 3) 상대 빌드 읽기 → 대응 (사람처럼 정찰 결과로 계획을 바꿈) ----
@@ -13601,12 +13617,13 @@ function enemyCount(p,team){const n={prod:0,hq:0,gas:0,def:0,air:0,sea:0,inf:0,v
  for(const e of ents){if(e.dead||e.type!=='bld'||e.team!==team)continue;if(!seen(e,p.id)&&!(p.ai.kb&&p.ai.kb.has(e.id)))continue;const d=BD[e.kind],r=ROLE[e.kind];
   if(d.drop)n.hq++;else if(d.gas)n.gas++;else if(d.atk)n.def++;else if(d.up)n.up++;if(isProd(e.kind)){n.prod++;if(r==='inf')n.inf++;else if(r==='veh')n.veh++;else if(r==='air'||r==='hang')n.air++;else if(r==='sea')n.sea++;}}return n;}
 function readBuild(p,team){const h=H(p);if(!h||team==null)return;const n=enemyCount(p,team),t=G.time;let read='';
- if(t<260&&n.inf>=2&&n.hq<=1)read='rush';
- else if(t<300&&n.hq>=2&&n.prod<=1)read='greedy';
- else if(n.air>=1&&t<330)read='air';
- else if(n.sea>=2)read='navy';
+ if(t<300&&n.inf>=2&&n.hq<=1)read='rush';
+ else if(t<360&&n.hq>=2&&n.prod<=2&&n.def===0)read='greedy';
+ else if(t<330&&n.sea>=2)read='navy';
+ else if((n.air>=2&&t<420)||(n.air>=1&&t<270))read='air';
  else if(n.def>=2&&t<360)read='turtle';
- else if(n.veh>=2)read='mech';
+ else if(n.up>=1&&n.prod<=2&&t<300)read='tech';
+ else if(n.veh>=2&&t<420)read='mech';
  else if(n.gas>=2&&n.prod<=2&&t<300)read='tech';
  if(read&&read!==h.read){h.read=read;h.readT=Math.round(t);react(p,read);}}
 function react(p,read){const h=H(p),ai=p.ai,pr=p.prof||{},F=FAC[p.fac];if(!h||h.reacted&&h.reacted[read])return;(h.reacted=h.reacted||{})[read]=1;
@@ -13625,7 +13642,11 @@ function react(p,read){const h=H(p),ai=p.ai,pr=p.prof||{},F=FAC[p.fac];if(!h||h.
  else if(read==='tech'){pr.first=Math.min(pr.first||9999,Math.max(G.time+100,240));ai.nextWave=Math.min(ai.nextWave||9999,pr.first);msg='테크 상대 → 이른 압박';}
  if(msg){h.react=h.react?h.react+' / '+msg:msg;h.ent.push([Math.round(G.time),read,msg]);}}
 // 정찰 뒤에도 본 것으로 계속 읽음 (5초마다)
-function reRead(p){const h=H(p);if(!h||G.time<(h.rrT||0))return;h.rrT=G.time+5;if(G.time>480)return;const f=p.ai.focus;if(f!=null)readBuild(p,f);}
+function reRead(p){const h=H(p);if(!h||G.time<(h.rrT||0))return;h.rrT=G.time+3;if(G.time>480)return;
+ // 이른 시간에 적 병력이 우리 쪽으로 몰려오면 러시
+ if(G.time<330&&!(h.reacted&&h.reacted.rush)){let n=0,team=null;for(const e of ents){if(e.dead||e.type!=='unit'||!enemy(p.id,e.team)||UD[e.kind].worker||!seen(e,p.id))continue;if(dist(e.x,e.y,p.base.x,p.base.y)<1600){n++;team=e.team;}}
+  if(n>=4){h.read='rush';h.readT=Math.round(G.time);react(p,'rush');return;}}
+ const f=p.ai.focus;if(f!=null)readBuild(p,f);else if(h.sc&&h.sc.team!=null)readBuild(p,h.sc.team);}
 
 // ---- 4) 전투 컨트롤: 점사 + 다친 유닛 빼기 (손 빠르기 한도 안에서) ----
 function microFight(p,c){const h=H(p);if(!h)return;if(G.time<(h.mT||0))return;h.mT=G.time+0.5;
@@ -13634,9 +13655,9 @@ function microFight(p,c){const h=H(p);if(!h)return;if(G.time<(h.mT||0))return;h.
  if(!foes.length)return;
  for(const u of c.army){if(ord>=maxOrd)break;if(u.dead||u.raid||u.sg||u._rt||u.morph>0||u.scouting)continue;const d=UD[u.kind];if(!d.dmg||d.worker)continue;
   // 다친 유닛 빼기: 체력 25% 아래 + 곁에 아군이 넉넉 + 쿨타임
-  if(u.hp<u.maxhp*0.25&&!(u._pullCd>G.time)&&!d.suicide&&(u.state==='attack'||u.state==='amove')){let near=null,nd=1e18;for(const e of foes){const dd=(e.x-u.x)**2+(e.y-u.y)**2;if(dd<nd){nd=dd;near=e;}}
+  if(u.hp<u.maxhp*0.2&&!(u._pullCd>G.time)&&!d.suicide&&(d.cost[0]+(d.cost[1]||0))>=100&&!(h.pullT>G.time)&&(u.state==='attack'||u.state==='amove')){let near=null,nd=1e18;for(const e of foes){const dd=(e.x-u.x)**2+(e.y-u.y)**2;if(dd<nd){nd=dd;near=e;}}
    if(near&&nd<300*300){let mates=0;for(const m of c.army)if(m!==u&&!m.dead&&Math.abs(m.x-u.x)<260&&Math.abs(m.y-u.y)<260)mates++;
-    if(mates>=4){const L=Math.sqrt(nd)||1;const bx=u.x+(u.x-near.x)/L*180,by=u.y+(u.y-near.y)/L*180;u._pullCd=G.time+18;u._pullBack=[u.x,u.y,G.time+5];orderMove(u,bx,by,false);h.pull++;ord++;continue;}}}
+    if(mates>=6){h.pullT=G.time+2;const L=Math.sqrt(nd)||1;const bx=u.x+(u.x-near.x)/L*180,by=u.y+(u.y-near.y)/L*180;u._pullCd=G.time+35;u._pullBack=[u.x,u.y,G.time+5];orderMove(u,bx,by,false);h.pull++;ord++;continue;}}}
   if(u._pullBack&&G.time>=u._pullBack[2]){const b=u._pullBack;u._pullBack=null;orderMove(u,b[0],b[1],true);ord++;continue;}
   // 점사: 사거리 안에서 가장 빨리 죽일 수 있는 적으로
   if(u.state!=='attack'&&u.state!=='amove')continue;
@@ -13659,6 +13680,14 @@ function workerDef(p,c){const h=H(p);if(!h||G.time>360)return;const hq=c.blds.fi
 // ---- 실행: AI 판단 때마다 (APM 예산 안에서) ----
 {const _ah=aiHuman;aiHuman=function(p,c){const r=_ah.apply(this,arguments);try{if(!p.human&&p.alive&&p.ai&&!G.camp&&!H(p)){if(!p.ai.buildId)aiApplyBuild(p,aiPickBuild(p));p.ai.h12={build:p.ai.buildId,scoutT:-1,foundT:-1,read:'',readT:-1,react:'',focus:0,pull:0,wdef:0,ent:[]};}
  if(!p.human&&p.alive&&p.ai&&!G.camp&&H(p)){scout(p,c);reRead(p);workerDef(p,c);microFight(p,c);}}catch(e){console.error(e);}return r;};}
+// ---- 6) 진영 밸런스 (AI 검증 480판 승률: 프랑스 16% · 일본 31% · 영국 33% · 독일 44% · 미국 51% · 중국 55% · 이탈리아 68% · 소련 69%) ----
+try{const WR={fr:.16,jp:.31,uk:.33,de:.44,us:.51,cn:.55,it:.68,su:.69};for(const f in WR){const m=Math.max(0.85,Math.min(1.3,Math.pow(0.5/WR[f],0.4)));FBAL2[f]=+((FBAL2[f]||1)*m).toFixed(3);}if(typeof balG!=='undefined')balG=null;}catch(e){console.error(e);}
+
+// ---- 7) PC: 적 진영은 처음 눈으로 보기 전까지 ??? ----
+{const _u=update;update=function(dt){const r=_u.apply(this,arguments);try{if(G&&!G.over&&(G._fsT||0)<=G.time){G._fsT=G.time+0.5;let ch=false;
+ for(const q of G.pl){if(q.human||q._seen0||!enemy(0,q.id))continue;for(const e of ents){if(e.dead||e.team!==q.id)continue;if(vis0(e)){q._seen0=1;ch=true;if(PC)toast(`🔍 정찰 결과: 상대는 ${FAC[q.fac].n}`);break;}}}
+ if(ch)try{renderRoster();}catch(e){}}}catch(e){}return r;};}
+
 })();
 
 </script>
