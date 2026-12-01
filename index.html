@@ -13896,6 +13896,11 @@ for(const k in BD){const d=BD[k];if(d.f==='fr'){d.hp=Math.round(d.hp/1.6);if(d.a
 // 신규 진영은 옛 밸런스 배율 초기화 (새 특성 기준으로 다시 맞춤)
 try{for(const f of NEW)FBAL2[f]=1;if(typeof balG!=='undefined')balG=null;}catch(e){}
 
+// ---------------- 2.5) 밸런스 1차 (총검증 800판: 이탈리아 84.5% … 폴란드 8%) ----------------
+// 승률 → 전투력 배율 (0.5/승률)^0.4, 강한 쪽 최소 0.8 · 약한 쪽 최대 1.65
+try{const WR={it:.845,us:.80,uk:.80,de:.76,fr:.705,th:.64,jp:.58,su:.545,ca:.475,cn:.45,ro:.44,fi:.395,hu:.235,in:.13,au:.12,pl:.08};
+ for(const f in WR){const m=Math.max(0.8,Math.min(1.65,Math.pow(0.5/WR[f],0.4)));FBAL2[f]=+((FBAL2[f]||1)*m).toFixed(3);}
+ if(typeof balG!=='undefined')balG=null;}catch(e){}
 // ---------------- 3) 새 특성: 정적 수치 ----------------
 const trainedAt=(f,role)=>{const s=new Set();for(const b of FAC[f].build)if(ROLE[b]===role)for(const k of (BD[b].train||[]))s.add(k);return s;};
 const AU_INF=trainedAt('au','inf');
