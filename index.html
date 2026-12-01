@@ -409,7 +409,7 @@ body.pc #cmd .btn.hasic>span{font-size:11px}
   <div class="wrap">
     <div class="left">
       <h1>워 디비전</h1>
-      <div class="en">WAR DIVISION · 1943 <span style="opacity:.7;letter-spacing:1px">F.V.2.0.0</span></div>
+      <div class="en">WAR DIVISION · 1943 <span style="opacity:.7;letter-spacing:1px">F.V.2.1.0</span></div>
       <div class="row" id="facRow">
         <div class="fac sel" data-f="us"><div class="bar" style="background:#6a6b4c"></div><div class="fn">미국</div><div class="fd">규격화 생산 · 기계 양산</div></div>
         <div class="fac" data-f="su"><div class="bar" style="background:#a8261e"></div><div class="fn">소련</div><div class="fd">일꾼이 건물로 · 물량</div></div>
@@ -705,7 +705,7 @@ Object.assign(BD,{
  uk_lab:{f:'uk',n:'왕립 연구소',w:2,h:2,hp:700,cost:[125,0],t:22,up:1,req:'uk_barracks',desc:'지상·공중·수상 무기 업그레이드'},
 });
 const UPN={g:'지상',a:'공중',n:'수상',dg:'지상 방어',da:'공중 방어',dn:'수상 방어'},UPK={g:'G',a:'A',n:'N',dg:'Z',da:'X',dn:'C'};const UPL=ly=>ly[0]==='d'?UPN[ly]:UPN[ly]+' 무기';
-const upCost=(lv,t)=>{const k=(t!==undefined&&typeof G!=='undefined'&&G&&G.pl&&G.pl[t]&&G.pl[t].fac==='it')?0.6:1;return [Math.round(100*lv*k),Math.round(100*lv*k)];},upTime=lv=>40+20*lv;
+const upCost=(lv,t)=>{const k=(t!==undefined&&typeof G!=='undefined'&&G&&G.pl&&G.pl[t]&&G.pl[t].fac==='it')?0.6:(t!==undefined&&typeof G!=='undefined'&&G&&G.pl&&G.pl[t]&&G.pl[t].fac==='de')?0.7:1;return [Math.round(100*lv*k),Math.round(100*lv*k)];},upTime=lv=>40+20*lv;
 const upLy=u=>{const L=UD[u.kind].layer;return L==='a'?'a':L==='n'?'n':'g';};
 // role for upgrade buildings above
 const ROLE_={};const ROLE={jp_hq:'hq',cn_hq:'hq',jp_store:'sup',cn_granary:'sup',jp_refinery:'gas',cn_refinery:'gas',jp_barracks:'inf',cn_barracks:'inf',jp_forge:'veh',cn_works:'veh',jp_airfield:'air',cn_kitefield:'air',jp_naval:'sea',cn_dock:'sea',jp_tower:'def',cn_wall:'def',us_lab:'up',su_forge:'up',de_forge:'up',it_lab:'up',fr_lab:'up',uk_lab:'up',jp_lab:'up',cn_lab:'up',hq_us:'hq',hq_su:'hq',citadel:'hq',it_palazzo:'hq',fr_hq:'hq',uk_hq:'hq',depot:'sup',ration:'sup',rune:'rune',it_magazzino:'sup',fr_entrepot:'sup',uk_depot:'sup',
@@ -1289,7 +1289,7 @@ function newGame(cfg){
  for(const n of NAT){for(const [x,y] of n.coal)addRes('coal',x,y);addRes('geyser',n.gey[0],n.gey[1]);}
  // 진영끼리 최대한 멀리: 12방향을 균등 분할하고 약간만 흔듦
  if(!cfg.plist&&cfg.mode==='team'){// 팀전: 칸마다 고른 팀으로 동맹 구성
-  const tms=normTeams(cfg);const fl=['us','su','de','it','fr','uk','jp','cn'].filter(f=>f!==cfg.fac).sort(()=>Math.random()-0.5);
+  const tms=normTeams(cfg);const fl=(globalThis.KEEP8||['us','su','de','it','fr','uk','jp','cn']).slice().filter(f=>f!==cfg.fac).sort(()=>Math.random()-0.5);
   cfg.plist=tms.map((tm,t)=>({fac:t===0?cfg.fac:fl[(t-1)%fl.length],diff:cfg.diff,side:'T'+tm,ally:t>0&&tm===tms[0]}));cfg.teamMode=true;}
  const NS=sp.length;if(cfg.ais+1>NS)cfg={...cfg,ais:NS-1};if(cfg.plist&&cfg.plist.length>NS){const pl0=cfg.plist.slice();while(pl0.length>NS){const ai=pl0.findIndex((q,t)=>t>0&&q.ally);if(ai>0&&pl0.filter(q=>q.ally).length>=1&&pl0.filter((q,t)=>t>0&&!q.ally).length>=1&&pl0.length-1>=NS)pl0.splice(ai,1);else pl0.pop();}cfg={...cfg,plist:pl0,ais:pl0.length-1};}
  const n=cfg.ais+1,r0=Math.floor(Math.random()*NS),gap=NS/n;
@@ -1305,7 +1305,7 @@ function newGame(cfg){
   const al=cfg.plist.filter(q=>q.ally).length,en=cfg.plist.filter(q=>q.side==='B').length;let ai2=0,ei=0;
   for(let t=1;t<n;t++){const q=cfg.plist[t];if(q.ally){ai2++;spots.push(put(r0+(ai2%2?2:-2)*Math.ceil(ai2/2)));}else{const sp2=en<=1?0:Math.round((ei-(en-1)/2)*(en>=3?2:3));ei++;spots.push(put(r0+6+sp2));}}
  }
- const facs=['us','su','de','it','fr','uk','jp','cn'].filter(f=>f!==cfg.fac).sort(()=>Math.random()-0.5);
+ const facs=(globalThis.KEEP8||['us','su','de','it','fr','uk','jp','cn']).slice().filter(f=>f!==cfg.fac).sort(()=>Math.random()-0.5);
  const pl=[];
  for(let t=0;t<=cfg.ais;t++){
   const fac=cfg.plist?cfg.plist[t].fac:t===0?cfg.fac:facs[(t-1)%facs.length],dd=cfg.plist?cfg.plist[t].diff:cfg.diff;
@@ -2017,7 +2017,7 @@ const SUPK=new Set(['radio','shaman','it_alchimista','uk_signal','jp_onmyoji','c
 applyBal(FBAL);
 // 맵별·난이도별 진영 보정 (전투력 배율). 맵 보정은 모든 플레이어, 난이도 보정은 AI 플레이어에만 적용.
 // 피해량에 √(공격 측 배율 / 방어 측 배율)을 곱함 = 체력·공격력에 각각 √배율을 준 것과 같은 효과
-const FKEYS=['us','su','de','it','fr','uk','jp','cn'];
+const FKEYS=['us','su','de','it','fr','uk','jp','cn','ca','pl','in','au','fi','ro','hu','th'];
 let MBAL={ruins:{us:0.96,su:0.87,de:0.97,it:0.99,fr:0.97,uk:1.03,jp:1.08,cn:0.98,au:0.93,za:0.92,br:1.07,in:0.99,ko:1.05,hu:1.14,fi:1.09,pl:1.02},city:{us:0.89,su:0.92,fr:1.04,uk:0.96,jp:1.05,cn:1.1,au:0.95,za:1.1,br:0.94,in:1.02,ko:1.06,hu:1.06,pl:0.94},ocean:{us:0.96,su:0.87,de:0.87,it:0.91,fr:0.94,uk:0.87,jp:1.15,cn:1.15,au:0.99,za:1.06,br:1.08,in:1.04,ko:0.99,hu:1.11,pl:1.13},hunters:{us:0.92,su:0.87,de:0.96,it:0.98,fr:1.05,uk:0.91,jp:1.06,cn:1.15,au:1.04,za:1.05,br:1.01,in:0.95,ko:0.92,hu:1.05,fi:1.06,pl:1.07},bighunt:{us:0.92,su:0.87,de:0.96,it:0.98,fr:1.05,uk:0.91,jp:1.06,cn:1.15,au:1.04,za:1.05,br:1.01,in:0.95,ko:0.92,hu:1.05,fi:1.06,pl:1.07}},DBAL={};
 let balG=null,balR=[];
 function balRoot(team){if(team==null||team<0||!G)return 1;if(balG!==G){balG=G;balR=G.pl.map(p=>{let c=1;const m=MBAL[G.cfg.map];if(m&&m[p.fac])c*=m[p.fac];if(!p.human){const d=DBAL[p.diff??G.diff];if(d&&d[p.fac])c*=d[p.fac];}return Math.sqrt(c);});}return balR[team]||1;}
@@ -2109,7 +2109,7 @@ function gatherTick(u,dt){
 function buildTick(u,dt){
  const b=byId.get(u.target);
  if(!b||b.dead||b.built){u.state='idle';u.target=0;return;}
- if(b.builder!==u.id&&P(u.team).fac!=='fr'){u.state='idle';return;}
+ if(b.builder!==u.id&&FAC[P(u.team).fac].mode!=='team'){u.state='idle';return;}
  if(edgeDist(b,u.x,u.y)<=u.r+12){u.path=null;u.face=Math.atan2(b.y-u.y,b.x-u.x);if(Math.random()<dt*7)part(u.x+Math.cos(u.face)*11,u.y+Math.sin(u.face)*11,rnd(-40,40),rnd(-40,10),0.3,1.6,'#ffcf6a');return;}
  moveToward(u,b,dt);
 }
@@ -2257,7 +2257,7 @@ function updBld(b,dt){
  }
  const pw=isPowered(b);b.unpowered=!pw;
  if(!pw)return;
- if(b.rs){b.rs.p+=dt/(upTime(b.rs.lv)*(P(b.team).fac==='ko'?0.35:1));if(b.rs.p>=1){const pl=P(b.team);pl.up[b.rs.ly]=Math.max(pl.up[b.rs.ly],b.rs.lv);if(pl.human){toast(`${UPL(b.rs.ly)} ${b.rs.lv}단계 완료`);play('done');}b.rs=null;}}
+ if(b.rs){b.rs.p+=dt/(upTime(b.rs.lv)*(P(b.team).fac==='ko'?0.35:P(b.team).fac==='de'?0.7:1));if(b.rs.p>=1){const pl=P(b.team);pl.up[b.rs.ly]=Math.max(pl.up[b.rs.ly],b.rs.lv);if(pl.human){toast(`${UPL(b.rs.ly)} ${b.rs.lv}단계 완료`);play('done');}b.rs=null;}}
  if(b.queue.length){b.qp+=dt/UD[b.queue[0]].t*techProdMul(b);if(b.qp>=1){b.qp=0;spawnFrom(b,b.queue.shift());}}
  if(d.atk){
   if(b.cd>0)b.cd-=dt;b.scanT-=dt;
@@ -2452,7 +2452,7 @@ function aiThink(p){
   for(const k of PL.order){need[k]=(need[k]||0)+1;if(have(k)<need[k]){if(BD[k].shore&&p.noShore)continue;if(!p.noV2&&!p.noBO&&BD[k].geyser&&have(k)===0&&G.time<120&&!blds.some(b=>PL.army[b.kind]))continue;const r=build(k);if(r==='nospot'&&!BD[k].shore&&(POWF.has(p.fac)||CREEPF.has(p.fac))&&!pending(F.sup))build(F.sup);if(r==='nospot'&&BD[k].shore){p.noShoreT=(p.noShoreT||0)+1;if(p.noShoreT>5)p.noShore=true;}break;}}
  }
  if(!acted&&!p.ai.opOn&&wk.length>=wkMin+2+(FAC[p.fac].mode==='consume'?3:0)&&tm.coal>(G.diff>=4?180:G.diff>=3?250:300+G.time*0.2)){const prods=Object.keys(PL.army).filter(k=>reqMet(p.id,k)&&!(BD[k].shore&&p.noShore));const cnt=prods.reduce((s,k)=>s+have(k),0);if(prods.length&&cnt<prods.length+AP.prod+(p.ai.style==='aggro'?1:0)+(G.diff>=3?blds.filter(b=>BD[b.kind].drop&&b.built).length*(G.diff>=5?3:2):0)){const k=prods.sort((a,b)=>have(a)-have(b))[0];if(!pending(k))build(k);}}
- if(p.fac==='fr')for(const b of blds)if(!b.built){const n=wk.filter(u=>u.state==='build'&&u.target===b.id).length;if(n<2){const w=wk.find(u=>u.state==='gather'&&!u.carry);if(w){w.state='build';w.target=b.id;w.path=null;w.repathT=0;}}}
+ if(FAC[p.fac].mode==='team')for(const b of blds)if(!b.built){const n=wk.filter(u=>u.state==='build'&&u.target===b.id).length;if(n<2){const w=wk.find(u=>u.state==='gather'&&!u.carry);if(w){w.state='build';w.target=b.id;w.path=null;w.repathT=0;}}}
  // 에테르 일꾼
  const gas=blds.filter(b=>BD[b.kind].geyser&&b.built);
  for(const g of gas){let n=wk.filter(u=>u.state==='gather'&&u.res===g.id).length;for(const u of wk)if(n<(p.ai.gasWant??3)&&u.state==='gather'&&u.phase==='to'&&!u.carry&&byId.get(u.res)?.type==='res'){orderGather(u,g);n++;}}
@@ -12366,7 +12366,7 @@ function sysPage(){return `<h2>시스템 안내</h2>
 <h4>밤낮과 날씨</h4><div class="box">낮 4분, 밤 약 2분이 번갈아 와요. 밤에는 시야가 30% 줄어요.<br>🌧 비: 차량 이동 -12% · ❄ 눈: 보병 이동 -15%, 차량 -7% (감속 면역 유닛 제외) · 🌫 안개: 모든 시야 -20% · ⛈ 폭풍: 공중 이동·시야 -20%, 차량 이동 -12%<br>타이틀 화면에서 끌 수 있어요.</div>
 <h4>상성</h4><div class="box">유닛마다 크기 3종 · 장갑 5종 · 무기 5종이 있고, 맞물려 피해가 달라져요. 「상성표」 탭에서 배율을 볼 수 있어요.</div>`;}
 function drawList(){const L=$c('cxList');if(tab!=='fac'){L.style.display='none';return;}L.style.display='';
- const fs=Object.keys(FAC).filter(f=>!globalThis.KEEP8||KEEP8.includes(f));let h='<div class="grp">8개 진영</div>';fs.forEach(f=>h+=`<button data-f="${f}" class="${f===cur?'on':''}">${esc(FAC[f].n)}</button>`);L.innerHTML=h;}
+ const fs=Object.keys(FAC).filter(f=>!globalThis.KEEP8||KEEP8.includes(f));let h='<div class="grp">'+fs.length+'개 진영</div>';fs.forEach(f=>h+=`<button data-f="${f}" class="${f===cur?'on':''}">${esc(FAC[f].n)}</button>`);L.innerHTML=h;}
 function draw(){$c('cxTabs').innerHTML=[['fac','진영'],['mx','상성표'],['sys','시스템']].map(([k,n])=>`<button data-t="${k}" class="${k===tab?'on':''}">${n}</button>`).join('');
  drawList();const B=$c('cxBody');try{B.innerHTML=tab==='fac'?facPage(cur):tab==='mx'?matrixPage():sysPage();}catch(e){B.textContent='불러오지 못했어요: '+e.message;console.error(e);}B.scrollTop=0;}
 $c('cxTabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;tab=b.dataset.t;draw();});
@@ -13087,6 +13087,7 @@ function tick025(){const now=G.time,pf=[];for(const p of G.pl)pf[p.id]=p.alive?p
   if(f==='ma'){const n=night();if(n>0)sp*=1+0.15*n;}
   if(f==='jp'&&!d.worker&&u.hp<u.maxhp*0.3)sp*=1.2;   // 반자이 돌격 (F.V.2.0.0)
   if(f==='cn'&&d.bio&&!d.worker){sp*=1.15;if(u.hp<u.maxhp*0.5)as*=1.25;}   // 장정 (F.V.2.0.0)
+  if(globalThis.FX16SP)sp*=FX16SP(u,f,d,now);
   if(u.fxSp!==sp)u.fxSp=sp;if(u.asMul!==as)u.asMul=as;
   if(f==='ph'&&d.bio&&!d.worker&&u.hp<u.maxhp)u.hp=Math.min(u.maxhp,u.hp+u.maxhp*(now-(u._hitT||-99)>5?0.06:0.015)*0.25);
   if(f==='ca'&&!d.layer&&isForest(u.x,u.y))u._caT=now+0.6;
@@ -13336,7 +13337,7 @@ function micro(u,f,d){const now=G.time;if(u._mic>now)return;
  // 베트남: 원거리 유닛이 근접·단거리 적과 거리를 벌리며 싸움 (공격 후 이동 +50%)
  if(f==='vn'&&(d.rng||0)>60&&!d.layer&&u.state==='attack'&&!(u._vnCd>now)){const e=nearest(u,enemiesNear(u,d.rng*0.55));if(e){const q=UD[e.kind];if(q.melee||(q.rng||0)<d.rng*0.7){u._vnCd=now+2.6;st('vn카이팅');const p=away(u,e,70);mv(u,p[0],p[1],false,0.8);}}return;}
  // 캐나다: 싸울 때 바로 옆 숲으로 들어가 피해 -35%
- if(f==='ca'&&d.bio&&!d.layer&&fighting(u)&&!(u._caCd>now)&&!isForest(u.x,u.y)){u._caCd=now+10;const X=Math.floor(u.x/T),Y=Math.floor(u.y/T);let best=null,bd=99;
+ if(f==='au'&&d.bio&&!d.layer&&fighting(u)&&!(u._caCd>now)&&!isForest(u.x,u.y)){u._caCd=now+10;const X=Math.floor(u.x/T),Y=Math.floor(u.y/T);let best=null,bd=99;
   for(let dy=-3;dy<=3;dy++)for(let dx=-3;dx<=3;dx++){const x=X+dx,y=Y+dy;if(x<0||y<0||x>=MW||y>=MH||terr[y*MW+x]!==4)continue;const dd=dx*dx+dy*dy;if(dd<bd){bd=dd;best=[(x+.5)*T,(y+.5)*T];}}
   if(best){st('ca숲');mv(u,best[0],best[1],false,1.6);}return;}
 }
@@ -13374,7 +13375,7 @@ let acc=0;
 // ===================== F.V.2.0.0 대개편 =====================
 // 2차 세계대전 핵심 8개 진영만 · 고무·무역소 제거 · 고급 유닛 강화 롤백 · 역사 캠페인 제거 · 진영 특색 강화 · 맵 외곽 바다 + 다리 4개
 (function(){
-const KEEP=['us','su','de','it','fr','uk','jp','cn'];
+const KEEP=['us','su','de','it','fr','uk','jp','cn','ca','pl','in','au','fi','ro','hu','th'];
 globalThis.KEEP8=KEEP;
 const R5=v=>Math.max(0,Math.round(v/5)*5);
 
@@ -13397,7 +13398,7 @@ function trimCards(){for(const el of document.querySelectorAll('#facRow .fac'))i
 trimCards();setTimeout(trimCards,0);setTimeout(trimCards,500);
 if(!KEEP.includes(cfg.fac)){cfg.fac='us';try{localStorage.setItem('wd_cfg',JSON.stringify(cfg));}catch(e){}}
 if(cfg.dx){cfg.dx=0;try{localStorage.setItem('wd_cfg',JSON.stringify(cfg));}catch(e){}}
-try{if(cfg.plist)cfg.plist.forEach(q=>{if(q&&!KEEP.includes(q.fac))q.fac=KEEP[Math.floor(Math.random()*8)];});}catch(e){}
+try{if(cfg.plist)cfg.plist.forEach(q=>{if(q&&!KEEP.includes(q.fac))q.fac=KEEP[Math.floor(Math.random()*KEEP.length)];});}catch(e){}
 {const css=document.createElement('style');css.textContent=`
 body.pc #title:not(.wizOn) #facRow{grid-template-columns:repeat(4,minmax(0,1fr))!important;grid-template-rows:repeat(2,auto)!important;gap:clamp(10px,1.4vw,22px)!important;align-content:center!important}
 body.pc #title:not(.wizOn) #facRow .fac{aspect-ratio:1.55/1!important}
@@ -13424,7 +13425,7 @@ try{for(const k of FAC.us.build){const b=BD[k];if(!b)continue;if(b.move){delete 
  const r=ROLE[k];if(b.train&&!b.drop&&(r==='inf'||r==='veh'||r==='air'||r==='hang'||r==='sea')){b.cost=b.cost.map(v=>Math.round(v*0.8));if(b.t)b.t=Math.round(b.t*0.7);}}
  if(globalThis.FX140&&FX140.us)FX140.us[3]='규격화 생산 · 기계 양산';
  const fd=document.querySelector('.fac[data-f="us"] .fd');if(fd)fd.textContent='규격화 생산 · 기계 양산';}catch(e){console.error(e);}
-if(globalThis.FX140)for(const f of KEEP){const A=FX140[f];if(!A)continue;
+if(globalThis.FX140)for(const f of KEEP){const A=FX140[f];if(!A||!FX2[f])continue;
  FTRAIT[f]=A[0]+': '+A[1]+' / '+FX2[f][0]+': '+FX2[f][1]+(FX3[f]?' / '+FX3[f][0]+': '+FX3[f][1]:'');
  NF_RULE[f]=A[2]+'\n★ '+FX2[f][0]+': '+FX2[f][1]+'.'+(FX3[f]?'\n★ '+FX3[f][0]+': '+FX3[f][1]+'.':'');}
 try{if(typeof showTrait==='function')showTrait();}catch(e){}
@@ -13439,11 +13440,11 @@ const pop=(e,t,c)=>{try{if(typeof fxPop==='function')fxPop(e,t,c);}catch(_){}};
 // 프랑스 레지스탕스 (건물 파괴)
 const supOk=(team,n)=>{try{const s=supplyOf(team);return s.used+(n||1)<=s.cap+6;}catch(e){return true;}};
 function infOf(f){const b=FAC[f].build.find(k=>ROLE[k]==='inf');const L=(b&&BD[b].train)||[];return L.find(k=>UD[k]&&!UD[k].worker&&UD[k].dmg&&!UD[k].cost[1])||L.find(k=>UD[k]&&!UD[k].worker&&UD[k].dmg);}
-{const _kl=kill;kill=function(e,src){const was=e&&!e.dead;const r=_kl.apply(this,arguments);try{if(was&&e.dead&&e.type==='bld'&&e.team>=0&&fo(e.team)==='fr'&&e.built){const k=infOf('fr');if(k){let n=0;for(let i=0;i<3;i++){const a=Math.random()*6.28;const u=addUnit(k,e.team,e.x+Math.cos(a)*20,e.y+Math.sin(a)*20);if(u){u._life=G.time+40;n++;if(src&&!src.dead&&src.type==='unit')orderAttack(u,src);}}if(n)pop(e,'레지스탕스!','#8ab4ff');}}}catch(err){console.error(err);}return r;};}
+{const _kl=kill;kill=function(e,src){const was=e&&!e.dead;const r=_kl.apply(this,arguments);try{if(was&&e.dead&&e.type==='bld'&&e.team>=0&&false&&fo(e.team)==='fr'&&e.built){const k=infOf('fr');if(k){let n=0;for(let i=0;i<3;i++){const a=Math.random()*6.28;const u=addUnit(k,e.team,e.x+Math.cos(a)*20,e.y+Math.sin(a)*20);if(u){u._life=G.time+40;n++;if(src&&!src.dead&&src.type==='unit')orderAttack(u,src);}}if(n)pop(e,'레지스탕스!','#8ab4ff');}}}catch(err){console.error(err);}return r;};}
 // 소련 총동원령 (병영 보병 생산)
 {const _sf=spawnFrom;spawnFrom=function(b,k){const r=_sf.apply(this,arguments);try{if(b&&fo(b.team)==='su'&&ROLE[b.kind]==='inf'&&UD[k]&&!UD[k].worker&&UD[k].bio&&Math.random()<0.25&&supOk(b.team)){_sf.call(this,b,k);pop(b,'총동원!','#ff7a6a');}}catch(e){}return r;};}
 // 영국 레이더망
-{const _sn=seen;seen=function(v,team){try{if(team>=0&&v&&v.team>=0&&fo(team)==='uk'&&enemy(team,v.team)){for(const b of RADAR[team]||[])if((b.x-v.x)**2+(b.y-v.y)**2<(26*T)**2)return true;}}catch(e){}return _sn.apply(this,arguments);};}
+{const _sn=seen;seen=function(v,team){try{if(team>=0&&v&&v.team>=0&&false&&fo(team)==='uk'&&enemy(team,v.team)){for(const b of RADAR[team]||[])if((b.x-v.x)**2+(b.y-v.y)**2<(26*T)**2)return true;}}catch(e){}return _sn.apply(this,arguments);};}
 const RADAR={};
 // 주기: 미국 정비 · 일본 반자이 이동 · 영국 레이더 건물 목록 · 플레이어 시야(영국)
 let a25=0,a45=0;
@@ -13684,7 +13685,7 @@ function islandize(sp){
  return {mids:mids.length,decks:decks.length};}
 {const _bm=buildMap;buildMap=function(key){const sp=_bm.apply(this,arguments);try{if(Array.isArray(sp)&&sp.length&&!globalThis.__noIsl)islandize(sp);}catch(e){console.error(e);}return sp;};}
 // 영국이 플레이어일 때: 레이더 범위의 적은 안개 속에서도 보임
-{const _uf=updFog;updFog=function(){const r=_uf.apply(this,arguments);try{if(fo(0)!=='uk')return r;const R=26,R2=R*R;for(const b of RADAR[0]||[]){const cx=b.x/T,cy=b.y/T;for(let y=Math.max(0,Math.floor(cy-R));y<=Math.min(MH-1,Math.ceil(cy+R));y++)for(let x=Math.max(0,Math.floor(cx-R));x<=Math.min(MW-1,Math.ceil(cx+R));x++){const dx=x+.5-cx,dy=y+.5-cy;if(dx*dx+dy*dy<=R2)fvis[y*MW+x]=1;}}}catch(e){}return r;};}
+{const _uf=updFog;updFog=function(){const r=_uf.apply(this,arguments);try{if(true)return r;const R=26,R2=R*R;for(const b of RADAR[0]||[]){const cx=b.x/T,cy=b.y/T;for(let y=Math.max(0,Math.floor(cy-R));y<=Math.min(MH-1,Math.ceil(cy+R));y++)for(let x=Math.max(0,Math.floor(cx-R));x<=Math.min(MW-1,Math.ceil(cx+R));x++){const dx=x+.5-cx,dy=y+.5-cy;if(dx*dx+dy*dy<=R2)fvis[y*MW+x]=1;}}}catch(e){}return r;};}
 // 함선 시야 대폭 증가 (기본 9칸 → 15칸)
 {const _so=sightOf;sightOf=function(e){const r=_so.apply(this,arguments);try{if(e.type==='unit'&&UD[e.kind].layer==='n')return r+6;}catch(_){}return r;};}
 // 조선소는 공장(차량 생산 건물)을 먼저 지어야 지을 수 있음
@@ -13850,6 +13851,183 @@ try{const S2={jp:0.92,su:0.96,cn:0.98,fr:1.01,us:1.02,uk:1.03,de:1.04,it:1.03};f
 })();
 // 맵 미리보기는 처음 그릴 때 개편 전 맵이라 → 모든 변경이 적용된 뒤 다시 그림
 try{setTimeout(()=>{try{drawPreview();}catch(e){}},0);}catch(e){}
+
+// ===================== F.V.2.1.0 — 16개 진영 =====================
+// 신규 8진영(캐나다·폴란드·인도·호주·핀란드·루마니아·헝가리·태국) + 모든 진영 "생산 보너스 1 + 유닛 성능 보너스 1"
+// 수비·수동형 특성(마지노·레지스탕스·레이더·건물 근처 공격·토브룩·공중 보급·에니그마·연안 방어)은 걷어내고 새로 짬
+(function(){
+const NEW=['ca','pl','in','au','fi','ro','hu','th'];
+const ALL=['us','su','de','it','fr','uk','jp','cn','ca','pl','in','au','fi','ro','hu','th'];
+globalThis.KEEP16=ALL;
+const fo=t=>{try{return G&&G.pl&&G.pl[t]?G.pl[t].fac:null;}catch(e){return null;}};
+const pop=(e,t,c)=>{try{if(typeof fxPop==='function')fxPop(e,t,c);}catch(_){}};
+const R5=v=>Math.max(0,Math.round(v/5)*5);
+const has=(f,k)=>UD[k]&&UD[k].f===f;
+
+// ---------------- 1) 건설 방식 ----------------
+// 일반: 미·이·캐·루·헝 / 영토+일꾼 소모: 중·일·태 / 일꾼 소모: 소·인 / 동력장: 독·영·호 / 협동: 프·핀·폴
+try{FAC.cn.mode='consume';FAC.jp.mode='consume';FAC.th.mode='consume';FAC.in.mode='consume';FAC.pl.mode='team';FAC.fi.mode='team';FAC.ca.mode='stay';FAC.ro.mode='stay';FAC.hu.mode='stay';
+ CREEPF.add('cn');CREEPF.add('jp');CREEPF.add('th');CREEPF.delete('in');
+ POWF.add('de');POWF.add('uk');POWF.add('au');POWF.delete('ro');
+ if(typeof CREEPCOL!=='undefined'&&!CREEPCOL.th)CREEPCOL.th='#e8c050';}catch(e){console.error(e);}
+// 일꾼 소모식 진영은 소련처럼 일꾼이 빨리 나옴 (건물마다 일꾼이 사라지므로)
+try{for(const f of ['cn','jp','th','in']){const w=UD[FAC[f].worker];if(w)w.t=Math.min(w.t,8);}}catch(e){}
+const BTAG=f=>{const m=FAC[f].mode;const c=CREEPF.has(f),p=POWF.has(f);
+ if(c&&m==='consume')return '영토·일꾼 소모';if(m==='consume')return '일꾼 소모';if(p)return '동력장';if(m==='team')return '협동 건설';return '일반 건설';};
+const BRULE=f=>{const m=FAC[f].mode;const c=CREEPF.has(f),p=POWF.has(f);
+ if(c&&m==='consume')return '🏗 영토(본진·보급 건물 주변) 위에만 지을 수 있고, 일꾼이 건물로 바뀌며 지어져요.';
+ if(m==='consume')return '🏗 일꾼이 건물로 바뀌며 지어져요.';
+ if(p)return '🏗 '+(BD[FAC[f].sup]?BD[FAC[f].sup].n:'보급 건물')+' 동력 범위 안에만 지을 수 있고, 일꾼이 터만 잡으면 저절로 지어져요.';
+ if(m==='team')return '🏗 일꾼 여럿이 함께 지으면 더 빨리 지어져요 (최대 4명).';
+ return '🏗 일꾼이 붙어서 지어요.';};
+
+// ---------------- 2) 예전 특성 되돌리기 (정적 수치) ----------------
+for(const k in UD){const d=UD[k],f=d.f;if(!f||!d.cost)continue;const gm=d.mech&&!d.layer;
+ if(f==='au'){if(d.worker)d.hp=Math.round(d.hp/2);else{if(d.bio&&d.rng>30)d.rng=Math.round(d.rng/1.35);d.sh=0;}}
+ if(f==='in'&&d.bio&&!d.worker)d.hp=Math.round(d.hp/1.35);
+ if(f==='hu'&&gm){if(d.dmg)d.dmg=+(d.dmg/1.35).toFixed(1);d.sp=Math.round(d.sp/1.2);}
+ if(f==='pl'&&d.melee&&d.dmg)d.dmg=+(d.dmg/1.6).toFixed(1);
+ if(f==='pl'&&d.bio&&!d.worker&&!d.layer)d.hp=Math.round(d.hp/1.1);
+ if(f==='ro'&&d.mech&&d.cost[1])d.cost[1]=R5(d.cost[1]/0.7);
+ if(f==='th'&&d.melee&&d.spl)delete d.spl;
+ if(f==='ca'&&d.trees)delete d.trees;
+}
+for(const k in BD){const d=BD[k];if(d.f==='fr'){d.hp=Math.round(d.hp/1.6);if(d.atk&&d.atk.rng)d.atk.rng=Math.round(d.atk.rng/1.3);}}
+// 신규 진영은 옛 밸런스 배율 초기화 (새 특성 기준으로 다시 맞춤)
+try{for(const f of NEW)FBAL2[f]=1;if(typeof balG!=='undefined')balG=null;}catch(e){}
+
+// ---------------- 3) 새 특성: 정적 수치 ----------------
+const trainedAt=(f,role)=>{const s=new Set();for(const b of FAC[f].build)if(ROLE[b]===role)for(const k of (BD[b].train||[]))s.add(k);return s;};
+const AU_INF=trainedAt('au','inf');
+const HUSZ=new Set(['hu_huszar','hu_gtr','hu_toldi']);
+for(const k in UD){const d=UD[k],f=d.f;if(!f||!d.cost||d.worker&&f!=='th')continue;const gm=d.mech&&!d.layer;
+ // 프랑스 르노 공장 · 중장갑
+ if(f==='fr'&&gm){d.cost=d.cost.map(c=>R5(c*0.8));d.hp=Math.round(d.hp*1.25);}
+ // 영국 왕립 조선소
+ if(f==='uk'&&(d.layer==='n'||d.layer==='a'))d.t=Math.max(3,Math.round(d.t*0.7));
+ // 캐나다 군용 트럭 · 포병 집중(사거리)
+ if(f==='ca'&&gm){d.cost=d.cost.map(c=>R5(c*0.75));d.t=Math.max(3,Math.round(d.t*0.75));if(d.rng>=150)d.rng=Math.round(d.rng*1.15);}
+ // 폴란드 망명 기갑
+ if(['pl_hussar','pl_7tp','pl_tks','pl_ursus'].includes(k))d.t=Math.max(3,Math.round(d.t*0.7));
+ // 인도 지원병 군대: 보병 보급 25% 적게
+ if(f==='in'&&d.bio&&!d.layer)d.sup=+(d.sup*0.75).toFixed(2);
+ // 호주 리스고 병기창: 병영 생산 30% 빠름
+ if(f==='au'&&AU_INF.has(k))d.t=Math.max(3,Math.round(d.t*0.7));
+ // 이탈리아 경차량
+ if(['it_autoblinda','it_moto','it_gtr'].includes(k))d.cost=d.cost.map(c=>R5(c*0.8));
+ // 일본 제로 공방
+ if(f==='jp'&&d.layer==='a')d.cost=d.cost.map(c=>R5(c*0.75));
+ // 핀란드 시수 훈련 · 스키 부대
+ if(k==='fi_sniper'||k==='fi_jaeger')d.t=Math.max(3,Math.round(d.t*0.7));
+ if(f==='fi'&&d.bio&&!d.layer)d.sp=Math.round(d.sp*1.2);
+ // 헝가리 자체 개발 장갑 · 후사르
+ if(f==='hu'&&gm){d.cost=d.cost.map(c=>R5(c*0.8));d.t=Math.max(3,Math.round(d.t*0.8));}
+ if(HUSZ.has(k))d.sp=Math.round(d.sp*1.15);
+ // 태국 코끼리 보급대: 일꾼 이동 +20% · 숲 통과
+ if(f==='th'&&d.worker){d.sp=Math.round(d.sp*1.2);d.trees=1;}
+}
+// 헝가리 후사르 시야 +3
+{const _so=sightOf;sightOf=function(e){let r=_so.apply(this,arguments);try{if(e.type==='unit'&&HUSZ.has(e.kind))r+=3;}catch(_){}return r;};}
+// 루마니아 플로이에슈티 유전: 에테르 +40% (8 → 11)
+{const _fc=globalThis.fxCarry;if(_fc)globalThis.fxCarry=function(u,type){let n=_fc.apply(this,arguments);try{if(fo(u.team)==='ro'&&type==='ether')n=11;}catch(e){}return n;};}
+
+// ---------------- 4) 새 특성: 전투 중 효과 ----------------
+const isForest=(x,y)=>{const tx=Math.floor(x/T),ty=Math.floor(y/T);for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const X=tx+dx,Y=ty+dy;if(X>=0&&Y>=0&&X<MW&&Y<MH&&terr[Y*MW+X]===4)return true;}return false;};
+const isRough=(x,y)=>{const tx=Math.floor(x/T),ty=Math.floor(y/T);for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const X=tx+dx,Y=ty+dy;if(X>=0&&Y>=0&&X<MW&&Y<MH){const t=terr[Y*MW+X];if(t===3||t===4||t===5||t===7||rampT[Y*MW+X])return true;}}return false;};
+const offCreep=u=>{try{const m=creepMap(u.team);const i=Math.floor(u.y/T)*MW+Math.floor(u.x/T);return !m[i];}catch(e){return false;}};
+// 이동 배율 (fx140 tick025 안에서 함께 계산)
+globalThis.FX16SP=function(u,f,d,now){let s=1;
+ if(f==='au'&&!d.layer&&u._fr16)s*=1.2;
+ if(f==='ro'&&!d.layer&&u._ro16)s*=1.3;
+ if(f==='th'&&!d.worker&&u._th16)s*=1.15;
+ return s;};
+// 상태 갱신 (0.5초마다)
+let acc=0;
+function tick(){const now=G.time;const pf=[];for(const p of G.pl)pf[p.id]=p.alive?p.fac:null;
+ const suBio=[];
+ for(const u of ents){if(u.type!=='unit'||u.dead||u.team<0)continue;const f=pf[u.team];if(!f)continue;const d=UD[u.kind];
+  if(f==='su'){u._nbT=1e12;u._nb=false;if(d.bio&&!d.worker&&!d.layer)suBio.push(u);}
+  else if(f==='fi')u._fiS=1;           // 예전 '시수'(치명상 버팀) 끔
+  else if(f==='ca')u._caT=0;           // 예전 '숲의 개척자' 끔
+  else if(f==='au')u._fr16=!d.layer&&isForest(u.x,u.y);
+  else if(f==='ro')u._ro16=!d.layer&&isRough(u.x,u.y);
+  else if(f==='th')u._th16=!d.worker&&!d.layer&&offCreep(u);}
+ // 소련 우라 돌격: 반경 200 안에 아군 보병 10기 이상
+ for(const u of suBio){let n=0;for(const v of suBio){if(v.team===u.team&&(v.x-u.x)**2+(v.y-u.y)**2<40000){n++;if(n>=10)break;}}u._ura=n>=10;}}
+{const _up=update;update=function(dt){const r=_up.apply(this,arguments);try{if(G&&!G.over&&G.pl){acc+=dt;if(acc>=0.5){acc=0;tick();}}}catch(e){console.error(e);}return r;};}
+{const _ng=newGame;newGame=function(){acc=0;return _ng.apply(this,arguments);};}
+// 예전 특성 즉시 끄기 (첫 틱 전에도)
+{const _au=addUnit;addUnit=function(k,team){const u=_au.apply(this,arguments);try{if(u){const f=fo(team);if(f==='fi')u._fiS=1;if(f==='su'){u._nbT=1e12;u._nb=false;}if(f==='au'&&UD[k]&&!UD[k].worker){u.sh=0;u.maxsh=0;}}}catch(e){}return u;};}
+// 주는 피해
+{const _dg=damage;damage=function(t,amt,src){try{if(t&&!t.dead&&amt>0&&src&&src.type==='unit'&&src.team>=0&&t.team!=null&&t.team>=0&&enemy(src.team,t.team)){
+  const f=fo(src.team),d=UD[src.kind],now=G.time;
+  if(f==='su'&&src._ura)amt*=1.2;
+  else if(f==='ca'){const L=t._ca16||(t._ca16=new Map());L.set(src.id,now);let n=0;for(const [id,tt] of L){if(now-tt>2)L.delete(id);else n++;}if(n>=3)amt*=1.25;}
+  else if(f==='pl'&&d.melee){if(now-(src._pl16||-99)>5){amt*=1.4;pop(src,'돌격!','#ffe0e0');}src._pl16=now;}
+  else if(f==='in'&&d.bio&&!d.layer){if(Math.hypot(t.x-src.x,t.y-src.y)<=(t.r||10)+src.r+40)amt*=1.3;}
+  else if(f==='au'&&src._fr16)amt*=1.25;
+  else if(f==='fi'&&t.type==='unit'){let al=0;unitsNear(t.x,t.y,160,v=>{if(v!==t&&!v.dead&&v.team===t.team)al++;});if(!al)amt*=1.4;}
+  else if(f==='ro'&&src._ro16)amt*=1.15;
+  else if(f==='th'&&src._th16)amt*=1.15;
+ }}catch(e){}return _dg.call(this,t,amt,src);};}
+
+// ---------------- 5) 특성 문구 ----------------
+const TR={
+ us:[['무기고 민주주의','기계 유닛 생산 40% 빠름 · 병영·공장·비행장·조선소 20% 저렴'],['야전 정비창','기계 유닛이 5초 동안 안 맞으면 초당 3%씩 수리'],'기계 양산'],
+ su:[['인해전술','보병 30% 저렴 · 병영 보병 25% 확률로 1명 더'],['우라 돌격','반경 안에 아군 보병이 10기 이상 모이면 보병 공격 +20%'],'물량'],
+ de:[['크루프 공방','무기 연구 비용 30% 저렴 · 연구 30% 빠름'],['룬 방벽','기계 유닛 방어막 +80 · 방어막이 남아 있으면 피해 +20%'],'방어막'],
+ it:[['전격 생산','무기 연구 비용 40% 저렴 · 경차량(장갑차·모토·트럭) 20% 저렴'],['전격 속도전','모든 유닛 이동 +25% · 움직이는 중 받는 피해 -20%'],'속도'],
+ fr:[['르노 공장','전차·차량 20% 저렴'],['중장갑','전차·차량 체력 +25%'],'중전차'],
+ uk:[['왕립 조선소','함선·항공기 생산 30% 빠름'],['해양 제국','함선 체력 +40%·사거리 +25% · 항공기 사거리 +15%'],'해군·공군'],
+ jp:[['제로 공방','항공기 25% 저렴'],['기습과 반자이','5초 쉬던 유닛 첫 공격 3배 · 체력 30% 아래 유닛 피해 +50%·이동 +20%'],'기습'],
+ cn:[['인민의 힘','석탄 채집 +50% · 보급 건물 40% 저렴'],['장정','보병 이동 +15% · 체력 50% 아래 보병 공격 속도 +25%'],'석탄'],
+ ca:[['군용 트럭 생산','전차·차량 25% 저렴·25% 빠름'],['포병 집중','사거리 긴 차량 사거리 +15% · 같은 적을 3기 이상이 함께 때리면 피해 +25%'],'포병'],
+ pl:[['망명 기갑','기병·경전차·장갑차 생산 30% 빠름'],['창기병 돌격','근접 유닛이 5초 쉬고 처음 때릴 때 피해 +40%'],'기병 돌격'],
+ in:[['지원병 군대','보병 보급 소모 25% 적음 (같은 보급으로 더 많이)'],['구르카 돌격','적에게 바짝 붙어 싸우는 보병 피해 +30%'],'대군'],
+ au:[['리스고 병기창','병영 생산 30% 빠름'],['코코다 정글전','숲 안·옆에서 공격 +25%·이동 +20%'],'정글전'],
+ fi:[['시수 훈련','저격수·스키 예거 생산 30% 빠름'],['스키와 모티','보병 이동 +20% · 감속 면역 · 주변에 아군이 없는 적에게 피해 +40%'],'저격·스키'],
+ ro:[['플로이에슈티 유전','에테르 채집 +40%'],['산악·기병 사단','바위·숲·언덕 근처에서 이동 +30%·공격 +15%'],'석유·산악'],
+ hu:[['자체 개발 장갑','전차·차량 20% 저렴·20% 빠름'],['후사르 전통','후사르 기병·톨디 경전차·쾌속 트럭 시야 +3·이동 +15%'],'경기갑'],
+ th:[['코끼리 보급대','일꾼 이동 +20% · 일꾼이 숲 통과'],['파얍군 진격','자기 영토 밖에서 이동 +15%·공격 +15%'],'진격'],
+};
+globalThis.TR16=TR;
+// 타이틀 대표 유닛
+const REP={us:'tank',su:'su_t34',de:'de_panzer',it:'it_bersagliere',fr:'fr_char',uk:'uk_matilda',jp:'jp_samurai',cn:'cn_dragon',ca:'ca_kangaroo',pl:'pl_hussar',in:'in_gurkha',au:'au_ranger',fi:'fi_sniper',ro:'ro_tacam',hu:'hu_turan',th:'th_elephant'};
+globalThis.REP16=REP;
+// 이름 다듬기
+try{if(UD.pl_strzelec)UD.pl_strzelec.n='카르파티아 소총병';if(UD.au_ranger)UD.au_ranger.n='독립 특공중대';}catch(e){}
+function texts(){for(const f of ALL){const t=TR[f];if(!t||!FAC[f])continue;
+  FTRAIT[f]=t[0][0]+': '+t[0][1]+' / '+t[1][0]+': '+t[1][1];
+  NF_RULE[f]='🏭 '+t[0][0]+': '+t[0][1]+'.\n⚔ '+t[1][0]+': '+t[1][1]+'.\n'+BRULE(f);
+  if(globalThis.FXN)FXN[f]=t[1][0];
+  if(globalThis.FX140){FX140[f]=[t[0][0],t[0][1],NF_RULE[f],BTAG(f)+' · '+t[2]];}
+  if(globalThis.FX2)FX2[f]=t[1];}
+ if(globalThis.FX3)for(const k in FX3)delete FX3[k];}
+texts();
+// ---------------- 6) 진영 카드: 모바일·PC 모두 대표 유닛 그림 ----------------
+const artCache={};
+function art(k){if(artCache[k])return artCache[k];try{const c=unitArt(k,0,false,0,'');if(c){artCache[k]=c.toDataURL();return artCache[k];}}catch(e){}return null;}
+function cards(){try{const row=document.getElementById('facRow');if(!row)return;
+ // 순서: 연합 → 추축
+ const order=ALL.slice().sort((a,b)=>((FSIDE[a]==='연합'?0:1)-(FSIDE[b]==='연합'?0:1))||ALL.indexOf(a)-ALL.indexOf(b));
+ for(const f of order){const el=row.querySelector(`.fac[data-f="${f}"]`);if(el)row.appendChild(el);}
+ for(const el of row.querySelectorAll('.fac')){const f=el.dataset.f;if(!TR[f]){el.remove();continue;}
+  const fd=el.querySelector('.fd');const want=BTAG(f)+' · '+TR[f][2];if(fd&&fd.textContent!==want)fd.textContent=want;
+  const tn=el.querySelector('.ftn');if(tn)tn.textContent='★ '+TR[f][1][0];
+  const k=REP[f];let im=el.querySelector('.uimg');if(k&&UD[k]){if(!im){im=document.createElement('img');im.className='uimg';im.alt='';el.appendChild(im);}
+   if(im.dataset.k!==k){const u=art(k);if(u){im.src=u;im.dataset.k=k;im.title=UD[k].n;}}}}}catch(e){console.error(e);}}
+{const css=document.createElement('style');css.textContent=`
+#facRow .fac{position:relative;overflow:hidden}
+#facRow .fac .uimg{display:block!important;position:absolute;right:3%;bottom:4%;height:58%;max-width:46%;object-fit:contain;object-position:right bottom;image-rendering:pixelated;pointer-events:none;filter:drop-shadow(0 2px 2px rgba(0,0,0,.6));opacity:.95}
+body:not(.pc) #facRow .fac .uimg{height:78%;max-width:34%;bottom:6%}
+body:not(.pc) #facRow .fac .fn,body:not(.pc) #facRow .fac .fd{position:relative;z-index:1;max-width:68%}
+body.pc #title:not(.wizOn) #facRow .fac .uimg{height:62%!important;max-width:50%!important}
+`;document.head.appendChild(css);}
+cards();setTimeout(cards,0);setTimeout(cards,400);setTimeout(cards,1500);
+try{new MutationObserver(()=>{clearTimeout(cards._t);cards._t=setTimeout(cards,50);}).observe(document.getElementById('facRow'),{childList:true});}catch(e){}
+try{if(typeof showTrait==='function')showTrait();}catch(e){}
+globalThis.V210=true;
+})();
 
 </script>
 </body>
