@@ -13462,18 +13462,25 @@ function islandH8(sp){
  const P=globalThis.__H8P||{};const keep=new Uint8Array(NN),brg=new Uint8Array(NN),ban=new Uint8Array(NN);const C=[MW/2,MH/2];
  const disc=(cx,cy,r,a)=>{const r2=r*r;for(let y=Math.max(0,Math.floor(cy-r));y<=Math.min(MH-1,Math.ceil(cy+r));y++)for(let x=Math.max(0,Math.floor(cx-r));x<=Math.min(MW-1,Math.ceil(cx+r));x++){const dx=x+.5-cx,dy=y+.5-cy;if(dx*dx+dy*dy<=r2)a[y*MW+x]=1;}};
  const seg=(x0,y0,x1,y1,hw,a)=>{const L=Math.hypot(x1-x0,y1-y0);const n=Math.max(1,Math.ceil(L/0.5));for(let k=0;k<=n;k++){const q=k/n;disc(x0+(x1-x0)*q,y0+(y1-y0)*q,hw,a);}};
- const CR=P.CR||14,MO=P.MO||6,HL=P.HL||8,AY=P.AY||30,BW=P.BW||2.6,DW=P.DW||3.4;
  const nats=NAT.filter(n=>n.kind==='nat'),hills=NAT.filter(n=>n.kind==='hill');
+ const sc=hills.length?Math.min(1,Math.hypot(hills[0].cx-C[0],hills[0].cy-C[1])/31.8):1; // 128칸 크기면 약 0.8배
+ const CR=P.CR||(sc<0.95?10:14),MO=P.MO||(sc<0.95?4.5:6),HL=P.HL||8*sc,AY=P.AY||30*sc,BW=P.BW||2.6,DW=P.DW||3.4,AX=4*sc,NR=P.NR||Math.max(10.5,12*sc),AW2=P.AW2||6.5*sc;
  // 본진 · 앞마당 · 언덕 둘레 땅 · 중앙 섬
- for(const s of sp){const R=(s.g&&s.g.R)||9;disc(s.cx,s.cy,R+2.5,keep);}
- for(const n of nats)disc(n.cx,n.cy,12,keep);
+ for(const s of sp){const R=(s.g&&s.g.R)||9;disc(s.cx,s.cy,R+(sc<0.95?1.2:2.5),keep);}
+ for(const n of nats)disc(n.cx,n.cy,NR,keep);
+ // 본진 뒤쪽 언덕길 아래 평지: 8개 본진 모두 같은 크기·같은 거리로
+ const pads=[];for(const s of sp){const R=(s.g&&s.g.R)||9;const nd=s.natP?Math.atan2(s.natP[1]-s.cy,s.natP[0]-s.cx):0;const cl=[];
+  for(let y=Math.floor(s.cy-R-3);y<=s.cy+R+3;y++)for(let x=Math.floor(s.cx-R-3);x<=s.cx+R+3;x++){if(!inB(x,y))continue;const i=y*MW+x;if(!rampT[i]||Math.hypot(x+.5-s.cx,y+.5-s.cy)>R+3)continue;let c=cl.find(c=>Math.hypot(c[0]/c[2]-x,c[1]/c[2]-y)<5);if(!c){c=[0,0,0];cl.push(c);}c[0]+=x+.5;c[1]+=y+.5;c[2]++;}
+  for(const c of cl){const gx=c[0]/c[2],gy=c[1]/c[2];let a=Math.atan2(gy-s.cy,gx-s.cx)-nd;while(a>Math.PI)a-=2*Math.PI;while(a<-Math.PI)a+=2*Math.PI;if(Math.abs(a)<0.9)continue;
+   const L=Math.hypot(gx-s.cx,gy-s.cy)||1,ux=(gx-s.cx)/L,uy=(gy-s.cy)/L;const PR=P.PR||5.5,px=s.cx+ux*(R+PR-0.5),py=s.cy+uy*(R+PR-0.5);if(s.k===0&&P.pads){let x=px,y=py;for(let r=0;r<4;r++){disc(x,y,PR,keep);pads.push([x,y,PR]);const nx=MW-y,ny=x;x=nx;y=ny;}}}}
  const hr=h=>{const c=(typeof HILLC!=='undefined'?HILLC:[]).find(q=>Math.hypot(q[0]-h.cx,q[1]-h.cy)<1);return c?c[2]:9;};
  for(const h of hills)disc(h.cx,h.cy,hr(h)+HL,keep);
  disc(C[0],C[1],CR,keep);
  // 바람개비 팔: 언덕마다 가장 가까운 앞마당 2개를 잇는 넓은 땅
- for(const h of hills){const ns=nats.slice().sort((a,b)=>Math.hypot(a.cx-h.cx,a.cy-h.cy)-Math.hypot(b.cx-h.cx,b.cy-h.cy)).slice(0,2);for(const n of ns)seg(n.cx,n.cy,h.cx,h.cy,P.AW2||6.5,keep);}
+ for(const h of hills){const ns=nats.slice().sort((a,b)=>Math.hypot(a.cx-h.cx,a.cy-h.cy)-Math.hypot(b.cx-h.cx,b.cy-h.cy)).slice(0,2);for(const n of ns)seg(n.cx,n.cy,h.cx,h.cy,AW2,keep);}
+ const AXL=(()=>{let m=1e9;for(const s of sp){if(Math.min(Math.abs(s.cx-C[0]),Math.abs(s.cy-C[1]))<4)m=Math.min(m,Math.hypot(s.cx-C[0],s.cy-C[1])-((s.g&&s.g.R)||9)-2);}return m<1e9?m:1e9;})();
  // 해자 + 네 축 물길 (사분면끼리 땅이 안 붙게)
- for(let i=0;i<NN;i++){const x=i%MW+.5-C[0],y=((i/MW)|0)+.5-C[1],d=Math.hypot(x,y);if((d>=CR+1.5&&d<=CR+MO)||(d>CR+1.5&&(Math.abs(x)<4||Math.abs(y)<4)&&!hgt[i])){ban[i]=1;}}
+ for(let i=0;i<NN;i++){const x=i%MW+.5-C[0],y=((i/MW)|0)+.5-C[1],d=Math.hypot(x,y);if((d>=CR+1.5&&d<=CR+MO)||(d>CR+1.5&&d<AXL&&(Math.abs(x)<AX||Math.abs(y)<AX)&&!hgt[i])){ban[i]=1;}}
  for(let i=0;i<NN;i++)if(ban[i])keep[i]=0;
  // 다리: 중앙 → 언덕 (대각선 4개)
  for(const h of hills){const L=Math.hypot(h.cx-C[0],h.cy-C[1]),ux=(h.cx-C[0])/L,uy=(h.cy-C[1])/L;seg(C[0]+ux*(CR-2.5),C[1]+uy*(CR-2.5),C[0]+ux*(CR+MO+2.5),C[1]+uy*(CR+MO+2.5),DW,brg);}
@@ -13493,6 +13500,7 @@ function islandH8(sp){
   else{terr[i]=1;hgt[i]=0;rampT[i]=0;}}
  // 다리 양 끝 땅의 바위·숲 치움
  for(let i=0;i<NN;i++){if(terr[i]!==2)continue;const x=i%MW,y=(i/MW)|0;for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++){if(!inB(x+dx,y+dy))continue;const j=(y+dy)*MW+x+dx;if(!hgt[j]&&(terr[j]===3||terr[j]===4||terr[j]===5))terr[j]=0;}}
+ for(const [px,py,PR] of pads)for(let y=Math.floor(py-PR);y<=py+PR;y++)for(let x=Math.floor(px-PR);x<=px+PR;x++){if(!inB(x,y))continue;const i=y*MW+x;if(Math.hypot(x+.5-px,y+.5-py)<=PR&&!hgt[i]&&(terr[i]===3||terr[i]===4||terr[i]===5))terr[i]=0;}
  // 내해 없음
  {const isW=i=>terr[i]===1||terr[i]===2;const cmp=new Int32Array(NN).fill(-1);const eg=[];let n=0;
   for(let i=0;i<NN;i++){if(cmp[i]>=0||!isW(i))continue;const q=[i];cmp[i]=n;let e=false;
@@ -13687,7 +13695,7 @@ globalThis.V200=true;
 })();
 
 // 더 포레스트 = 스타크래프트 파이썬 크기 (128×128칸): 위치는 128칸 기준 그대로, 기지 크기는 유지
-try{Object.assign(LAYOUTS.python,{_sq:1,_off:(MW-128)/2,_rs:Math.sqrt(MW/128)});Object.assign(LAYOUTS.hunters,{groups:[{main:[17,17],R:11.5,nat:[41,21],natO:[0,-1],mouth:[42,36]},{main:[64,15],R:11.5,nat:[87,22],natO:[0,-1],mouth:[86,37]}],hills:[{c:[46,46],o:[-0.71,-0.71],r:8,ramps:[[0.71,0.71],[-0.71,-0.71]]}],_sq:undefined,_off:undefined,_rs:undefined});}catch(e){} // 헌팅 그라운드도 더 헌터스 크기 128×128
+try{Object.assign(LAYOUTS.python,{_sq:1,_off:(MW-128)/2,_rs:Math.sqrt(MW/128)});Object.assign(LAYOUTS.hunters,{groups:[{main:[17,17],R:11.5,nat:[41,(globalThis.__H8NY||28)],natO:[0,-1],mouth:[42,36]},{main:[64,15],R:11.5,nat:[87,22],natO:[0,-1],mouth:[86,37]}],hills:[{c:[46,46],o:[-0.71,-0.71],r:8,ramps:[[0.71,0.71],[-0.71,-0.71]]}],_sq:1,_off:(MW-128)/2,_rs:Math.sqrt(MW/128)});}catch(e){} // 헌팅 그라운드도 더 헌터스 크기 128×128
 // ---- QA 수정 (F.V.2.0.0) ----
 try{MAPS.forest.desc='4인 섬 맵 (스타크래프트 파이썬 크기). 모서리 언덕 본진에서 언덕길 3개 — 앞마당(바닷물이 들어와 조선소 가능) · 뒷마당 · 중앙 언덕 멀티. 앞마당 입구에서 넓은 길이 사분면 중간 길목으로 이어지고, 중앙은 동그랗게 휜 나무다리 4개가 둘러싸 배가 다리 밑으로 네 사분면을 오가요.';}catch(e){}
 try{MAPS.hunters.desc='8인 섬 맵 (더 헌터스형). 모서리·가장자리 본진 8개, 언덕 멀티 4개를 낀 바람개비 섬 4개. 해자를 두른 중앙 섬은 언덕 쪽 다리 4개로, 이웃 섬끼리는 물길 위 다리 4개로 이어지고, 배는 다리 밑으로 어디든 지나가요.';}catch(e){}
