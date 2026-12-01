@@ -411,7 +411,7 @@ body.pc #cmd .btn.hasic>span{font-size:11px}
       <h1>워 디비전</h1>
       <div class="en">WAR DIVISION · 1943 <span style="opacity:.7;letter-spacing:1px">F.V.2.0.0</span></div>
       <div class="row" id="facRow">
-        <div class="fac sel" data-f="us"><div class="bar" style="background:#6a6b4c"></div><div class="fn">미국</div><div class="fd">건물 이동 · 만능</div></div>
+        <div class="fac sel" data-f="us"><div class="bar" style="background:#6a6b4c"></div><div class="fn">미국</div><div class="fd">규격화 생산 · 기계 양산</div></div>
         <div class="fac" data-f="su"><div class="bar" style="background:#a8261e"></div><div class="fn">소련</div><div class="fd">일꾼이 건물로 · 물량</div></div>
         <div class="fac" data-f="de"><div class="bar" style="background:#8ff4ff"></div><div class="fn">독일</div><div class="fd">마법진 · 방어막</div></div>
         <div class="fac" data-f="it"><div class="bar" style="background:#b8603a"></div><div class="fn">이탈리아</div><div class="fd">최고 기동력 · 자가 수리</div></div>
@@ -13086,6 +13086,7 @@ function tick025(){const now=G.time,pf=[];for(const p of G.pl)pf[p.id]=p.alive?p
   if(f==='tr'&&d.trBand)sp*=1.1;
   if(f==='ma'){const n=night();if(n>0)sp*=1+0.15*n;}
   if(f==='jp'&&!d.worker&&u.hp<u.maxhp*0.3)sp*=1.2;   // 반자이 돌격 (F.V.2.0.0)
+  if(f==='cn'&&d.bio&&!d.worker){sp*=1.15;if(u.hp<u.maxhp*0.5)as*=1.25;}   // 장정 (F.V.2.0.0)
   if(u.fxSp!==sp)u.fxSp=sp;if(u.asMul!==as)u.asMul=as;
   if(f==='ph'&&d.bio&&!d.worker&&u.hp<u.maxhp)u.hp=Math.min(u.maxhp,u.hp+u.maxhp*(now-(u._hitT||-99)>5?0.06:0.015)*0.25);
   if(f==='ca'&&!d.layer&&isForest(u.x,u.y))u._caT=now+0.6;
@@ -13414,12 +13415,18 @@ const FX2={
  fr:['레지스탕스','건물이 파괴되면 그 자리에서 레지스탕스 3명이 일어나 40초간 싸움'],
  uk:['본토 레이더망','아군 건물 주변(반경 26칸)의 적은 항상 보임'],
  jp:['반자이 돌격','체력 30% 아래 유닛은 피해 +50%·이동 +20%'],
- cn:['인민 동원','45초마다 본진에서 소총병 3명이 무료로 합류'],
+ cn:['장정','모든 보병 이동 +15% · 체력 50% 아래 보병은 공격 속도 +25%'],
 };
 globalThis.FX2=FX2;
+// 미국: 건물 이동은 쓸모가 없어 삭제 → 규격화 생산 (생산 건물 싸고 빨리)
+const FX3={us:['규격화 생산','병영·공장·비행장·조선소 비용 20% 저렴 · 건설 30% 빠름']};globalThis.FX3=FX3;
+try{for(const k of FAC.us.build){const b=BD[k];if(!b)continue;if(b.move){delete b.move;if(b.desc)b.desc=String(b.desc).replace(/\s*·\s*이동 가능/g,'').replace(/[^.。·]*이동[^.。·]*[.。]\s*/g,'');}
+ const r=ROLE[k];if(b.train&&!b.drop&&(r==='inf'||r==='veh'||r==='air'||r==='hang'||r==='sea')){b.cost=b.cost.map(v=>Math.round(v*0.8));if(b.t)b.t=Math.round(b.t*0.7);}}
+ if(globalThis.FX140&&FX140.us)FX140.us[3]='규격화 생산 · 기계 양산';
+ const fd=document.querySelector('.fac[data-f="us"] .fd');if(fd)fd.textContent='규격화 생산 · 기계 양산';}catch(e){console.error(e);}
 if(globalThis.FX140)for(const f of KEEP){const A=FX140[f];if(!A)continue;
- FTRAIT[f]=A[0]+': '+A[1]+' / '+FX2[f][0]+': '+FX2[f][1];
- NF_RULE[f]=A[2]+'\n★ '+FX2[f][0]+': '+FX2[f][1]+'.';}
+ FTRAIT[f]=A[0]+': '+A[1]+' / '+FX2[f][0]+': '+FX2[f][1]+(FX3[f]?' / '+FX3[f][0]+': '+FX3[f][1]:'');
+ NF_RULE[f]=A[2]+'\n★ '+FX2[f][0]+': '+FX2[f][1]+'.'+(FX3[f]?'\n★ '+FX3[f][0]+': '+FX3[f][1]+'.':'');}
 try{if(typeof showTrait==='function')showTrait();}catch(e){}
 const fo=t=>G&&G.pl&&G.pl[t]?G.pl[t].fac:null;
 const pop=(e,t,c)=>{try{if(typeof fxPop==='function')fxPop(e,t,c);}catch(_){}};
@@ -13438,7 +13445,7 @@ function infOf(f){const b=FAC[f].build.find(k=>ROLE[k]==='inf');const L=(b&&BD[b
 // 영국 레이더망
 {const _sn=seen;seen=function(v,team){try{if(team>=0&&v&&v.team>=0&&fo(team)==='uk'&&enemy(team,v.team)){for(const b of RADAR[team]||[])if((b.x-v.x)**2+(b.y-v.y)**2<(26*T)**2)return true;}}catch(e){}return _sn.apply(this,arguments);};}
 const RADAR={};
-// 주기: 미국 정비 · 일본 반자이 이동 · 중국 인민 동원 · 영국 레이더 건물 목록 · 플레이어 시야(영국)
+// 주기: 미국 정비 · 일본 반자이 이동 · 영국 레이더 건물 목록 · 플레이어 시야(영국)
 let a25=0,a45=0;
 {const _up=update;update=function(dt){const r=_up.apply(this,arguments);try{if(!G||G.over||!G.pl)return r;a25+=dt;a45+=dt;
  if(a25>=0.25){a25=0;const now=G.time;
@@ -13447,15 +13454,56 @@ let a25=0,a45=0;
    if(f==='us'&&d.mech&&u.hp<u.maxhp&&now-(u._hitT||-99)>5)u.hp=Math.min(u.maxhp,u.hp+u.maxhp*0.03*0.25);
    if(f==='jp'&&!d.worker){const lo=u.hp<u.maxhp*0.3;if(lo&&!u._bz){u._bz=1;pop(u,'반자이!','#ff8a8a');}if(!lo)u._bz=0;}}
 }
- if(a45>=45){a45-=45;for(const p of G.pl){if(!p.alive||p.fac!=='cn')continue;const hq=ents.find(b=>b.type==='bld'&&!b.dead&&b.team===p.id&&b.built&&BD[b.kind].drop);const k=infOf('cn');if(!hq||!k)continue;let n=0;
-   for(let i=0;i<3;i++){if(!supOk(p.id))break;const u=addUnit(k,p.id,hq.x+rnd(-24,24),hq.y+hq.h*T/2+14);if(u){n++;if(hq.rally&&!hq.rally.res)orderMove(u,hq.rally.x+rnd(-10,10),hq.rally.y+rnd(-10,10),true);}}
-   if(n){pop(hq,'인민 동원 +'+n,'#ffd060');if(p.human)toast(`🇨🇳 인민 동원: 소련병 ${n}명 합류`.replace('소련병','소총병'));}}}
 }catch(e){console.error(e);}return r;};}
 {const _ng=newGame;newGame=function(){a25=0;a45=0;return _ng.apply(this,arguments);};}
 
+// ---- 8인 헌팅 그라운드: 바람개비 섬 4개 + 해자 두른 중앙 섬, 다리 8개 (중앙↔언덕 4 · 섬↔섬 4) ----
+function islandH8(sp){
+ const P=globalThis.__H8P||{};const keep=new Uint8Array(NN),brg=new Uint8Array(NN),ban=new Uint8Array(NN);const C=[MW/2,MH/2];
+ const disc=(cx,cy,r,a)=>{const r2=r*r;for(let y=Math.max(0,Math.floor(cy-r));y<=Math.min(MH-1,Math.ceil(cy+r));y++)for(let x=Math.max(0,Math.floor(cx-r));x<=Math.min(MW-1,Math.ceil(cx+r));x++){const dx=x+.5-cx,dy=y+.5-cy;if(dx*dx+dy*dy<=r2)a[y*MW+x]=1;}};
+ const seg=(x0,y0,x1,y1,hw,a)=>{const L=Math.hypot(x1-x0,y1-y0);const n=Math.max(1,Math.ceil(L/0.5));for(let k=0;k<=n;k++){const q=k/n;disc(x0+(x1-x0)*q,y0+(y1-y0)*q,hw,a);}};
+ const CR=P.CR||14,MO=P.MO||6,HL=P.HL||8,AY=P.AY||30,BW=P.BW||2.6,DW=P.DW||3.4;
+ const nats=NAT.filter(n=>n.kind==='nat'),hills=NAT.filter(n=>n.kind==='hill');
+ // 본진 · 앞마당 · 언덕 둘레 땅 · 중앙 섬
+ for(const s of sp){const R=(s.g&&s.g.R)||9;disc(s.cx,s.cy,R+2.5,keep);}
+ for(const n of nats)disc(n.cx,n.cy,12,keep);
+ const hr=h=>{const c=(typeof HILLC!=='undefined'?HILLC:[]).find(q=>Math.hypot(q[0]-h.cx,q[1]-h.cy)<1);return c?c[2]:9;};
+ for(const h of hills)disc(h.cx,h.cy,hr(h)+HL,keep);
+ disc(C[0],C[1],CR,keep);
+ // 바람개비 팔: 언덕마다 가장 가까운 앞마당 2개를 잇는 넓은 땅
+ for(const h of hills){const ns=nats.slice().sort((a,b)=>Math.hypot(a.cx-h.cx,a.cy-h.cy)-Math.hypot(b.cx-h.cx,b.cy-h.cy)).slice(0,2);for(const n of ns)seg(n.cx,n.cy,h.cx,h.cy,P.AW2||6.5,keep);}
+ // 해자 + 네 축 물길 (사분면끼리 땅이 안 붙게)
+ for(let i=0;i<NN;i++){const x=i%MW+.5-C[0],y=((i/MW)|0)+.5-C[1],d=Math.hypot(x,y);if((d>=CR+1.5&&d<=CR+MO)||(d>CR+1.5&&(Math.abs(x)<4||Math.abs(y)<4)&&!hgt[i])){ban[i]=1;}}
+ for(let i=0;i<NN;i++)if(ban[i])keep[i]=0;
+ // 다리: 중앙 → 언덕 (대각선 4개)
+ for(const h of hills){const L=Math.hypot(h.cx-C[0],h.cy-C[1]),ux=(h.cx-C[0])/L,uy=(h.cy-C[1])/L;seg(C[0]+ux*(CR-2.5),C[1]+uy*(CR-2.5),C[0]+ux*(CR+MO+2.5),C[1]+uy*(CR+MO+2.5),DW,brg);}
+ // 다리: 이웃 섬끼리 (축 물길을 가로지르는 4개) — 중앙에서 AY칸 떨어진 곳
+ for(let k=0;k<4;k++){const a=-Math.PI/2+k*Math.PI/2,ux=Math.cos(a),uy=Math.sin(a),px=-uy,py=ux;const mx=C[0]+ux*AY,my=C[1]+uy*AY;
+  let e1=0,e2=0;for(let t=0;t<30;t+=0.5){const x=Math.floor(mx+px*t),y=Math.floor(my+py*t);if(inB(x,y)&&keep[y*MW+x]){e1=t;break;}}for(let t=0;t<30;t+=0.5){const x=Math.floor(mx-px*t),y=Math.floor(my-py*t);if(inB(x,y)&&keep[y*MW+x]){e2=t;break;}}
+  seg(mx-px*(e2+2.5),my-py*(e2+2.5),mx+px*(e1+2.5),my+py*(e1+2.5),BW,brg);}
+ // 네 방향 똑같이 (한 방향이라도 땅 아님 → 땅 아님)
+ const rot=i=>{const x=i%MW,y=(i/MW)|0;return x*MW+(MW-1-y);};
+ const sym=a=>{const o=new Uint8Array(NN);for(let i=0;i<NN;i++){if(!a[i])continue;let j=i,ok=true;for(let r=0;r<3;r++){j=rot(j);if(!a[j]){ok=false;break;}}o[i]=ok?1:0;}return o;};
+ const K=sym(keep),B=sym(brg);
+ // 적용
+ BRG=[];BRT.fill(0);
+ for(let i=0;i<NN;i++){const x=i%MW,y=(i/MW)|0;const edge=x<2||y<2||x>=MW-2||y>=MH-2;
+  if(K[i]&&!edge){if(terr[i]===1||terr[i]===2)terr[i]=0;}
+  else if(B[i]&&!edge){terr[i]=2;hgt[i]=0;rampT[i]=0;occ[i]=0;}
+  else{terr[i]=1;hgt[i]=0;rampT[i]=0;}}
+ // 다리 양 끝 땅의 바위·숲 치움
+ for(let i=0;i<NN;i++){if(terr[i]!==2)continue;const x=i%MW,y=(i/MW)|0;for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++){if(!inB(x+dx,y+dy))continue;const j=(y+dy)*MW+x+dx;if(!hgt[j]&&(terr[j]===3||terr[j]===4||terr[j]===5))terr[j]=0;}}
+ // 내해 없음
+ {const isW=i=>terr[i]===1||terr[i]===2;const cmp=new Int32Array(NN).fill(-1);const eg=[];let n=0;
+  for(let i=0;i<NN;i++){if(cmp[i]>=0||!isW(i))continue;const q=[i];cmp[i]=n;let e=false;
+   while(q.length){const j=q.pop();const x=j%MW,y=(j/MW)|0;if(x===0||y===0||x===MW-1||y===MH-1)e=true;for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const nx=x+dx,ny=y+dy;if(nx<0||ny<0||nx>=MW||ny>=MH)continue;const k=ny*MW+nx;if(cmp[k]<0&&isW(k)){cmp[k]=n;q.push(k);}}}
+   eg.push(e);n++;}
+  for(let i=0;i<NN;i++)if(cmp[i]>=0&&!eg[cmp[i]]){terr[i]=0;}}
+ globalThis.__isl={keep:K,brg:B,ban,C,CR};return {h8:1};}
 // ---------------- 5) 맵: 쓰지 않는 빈 땅은 전부 바다 ----------------
 // 남기는 땅: 본진 · 앞마당 · 멀티 자리 · 앞마당끼리 잇는 넓은 길(가운데에 교전 광장) · 중앙 섬(다리 4개로 연결)
 function islandize(sp){
+ if(sp.length===8&&globalThis.__H8!==0)return islandH8(sp);
  const keep=new Uint8Array(NN),brg=new Uint8Array(NN);const C=[MW/2,MH/2];
  let ban=null;
  const disc=(cx,cy,r,a)=>{a=a||keep;const r2=r*r;for(let y=Math.max(0,Math.floor(cy-r));y<=Math.min(MH-1,Math.ceil(cy+r));y++)for(let x=Math.max(0,Math.floor(cx-r));x<=Math.min(MW-1,Math.ceil(cx+r));x++){const dx=x+.5-cx,dy=y+.5-cy;if(dx*dx+dy*dy<=r2&&!(a===keep&&ban&&ban[y*MW+x]))a[y*MW+x]=1;}};
@@ -13468,24 +13516,32 @@ function islandize(sp){
  for(const p of N)disc(p[0],p[1],12);
  const MO=sp.map((s,i)=>s.mouth?[s.mouth[0],s.mouth[1]]:toC(N[i][0],N[i][1],11));
  // 3) 앞마당 입구에서 곧게 뻗는 넓은 길 → 사분면 중간의 길목 광장 → 중앙 대전투 지역 (보조 우회로 없음)
- const many=sp.length>4,compact=!many&&Math.hypot(sp[0].cx-C[0],sp[0].cy-C[1])<68,CR=many?24:compact?14:19;disc(C[0],C[1],CR);
+ const many=sp.length>4,small=Math.hypot(sp[0].cx-C[0],sp[0].cy-C[1])<68,compact=small,hs=false,CR=compact?14:many?24:19;disc(C[0],C[1],CR);globalThis.__HS={hs,many,small,CR,d0:Math.hypot(sp[0].cx-C[0],sp[0].cy-C[1])};
  const lanes=[];
  sp.forEach((s,i)=>{const A=MO[i];const L=Math.hypot(C[0]-A[0],C[1]-A[1])||1;const ux=(C[0]-A[0])/L,uy=(C[1]-A[1])/L;
   // 입구 바로 앞부터 길 시작 (앞마당과 자연스럽게 이어지도록 입구 안쪽에서 출발)
   const S=[A[0]-ux*3,A[1]-uy*3];const P=[A[0]+ux*(L-CR)*0.45,A[1]+uy*(L-CR)*0.45];
-  seg(S[0],S[1],P[0],P[1],7.5);disc(P[0],P[1],12);lanes.push({i,S,P,ux,uy,L});});
+  seg(S[0],S[1],P[0],P[1],hs?5.5:7.5);disc(P[0],P[1],hs?8:12);lanes.push({i,S,P,ux,uy,L});});
  // 길목 광장에서 중앙까지: 다리 4개(진영이 많은 맵은 고르게 4개만 다리, 나머지는 땅)
- const nb=Math.min(4,lanes.length),step=lanes.length/nb,bset=new Set();for(let k=0;k<nb;k++)bset.add(Math.floor(k*step));
+ const nb=hs?lanes.length:Math.min(4,lanes.length),step=lanes.length/nb,bset=new Set();if(compact&&many){lanes.forEach((l,k)=>{const s0=sp[l.i];if(Math.abs(Math.abs(s0.cx-C[0])-Math.abs(s0.cy-C[1]))<8)bset.add(k);});}else for(let k=0;k<nb;k++)bset.add(Math.floor(k*step)); // 8인(작은 맵): 길마다 다리
  const decks=[];
  lanes.forEach((ln,k)=>{const P=ln.P;const tEnd=Math.hypot(C[0]-P[0],C[1]-P[1])-CR+1;
   if(bset.has(k)){// 다리는 항상 해자 전체를 건넘: 해자 바깥 +1.5칸 → 중앙 땅 안쪽 1.5칸
    const r1=CR+6.5,st=[C[0]-ln.ux*(r1+1.5),C[1]-ln.uy*(r1+1.5)],en=[C[0]-ln.ux*(CR-1.5),C[1]-ln.uy*(CR-1.5)];
-   if(Math.hypot(P[0]-C[0],P[1]-C[1])-12>r1+1)seg(P[0],P[1],st[0],st[1],6.5);
-   seg(st[0],st[1],en[0],en[1],5,brg);decks.push([P[0],P[1],ln.ux,ln.uy,Math.hypot(C[0]-P[0],C[1]-P[1])]);}
-  else seg(P[0],P[1],C[0],C[1],7.5);});
+   if(Math.hypot(P[0]-C[0],P[1]-C[1])-(hs?8:12)>r1+1)seg(P[0],P[1],st[0],st[1],hs?5:6.5);
+   seg(st[0],st[1],en[0],en[1],hs?3.5:5,brg);decks.push([P[0],P[1],ln.ux,ln.uy,Math.hypot(C[0]-P[0],C[1]-P[1])]);}
+  else if(!(compact&&many))seg(P[0],P[1],C[0],C[1],7.5);});
  const mids=lanes.map(l=>l.P);
 // 3.5) 중앙을 두르는 해자: 다리 말고는 땅이 못 지나가게 → 바다가 사분면끼리 이어짐
  ban=new Uint8Array(NN);{const r0=CR+1.5,r1=CR+6.5;for(let i=0;i<NN;i++){const d=Math.hypot(i%MW+.5-C[0],((i/MW)|0)+.5-C[1]);if(d>=r0&&d<=r1&&!brg[i]){ban[i]=1;keep[i]=0;}}}
+ // 8인(작은 맵): 이웃한 두 본진 길 사이마다 해자에서 바깥 바다까지 물길 (본진·앞마당 자리는 피함)
+ const CH=[];if(hs){const prot=new Uint8Array(NN);sp.forEach((s,i)=>{const R=(s.g&&s.g.R)||9;disc(s.cx,s.cy,R+2,prot);disc(N[i][0],N[i][1],9.5,prot);});
+  const ang=lanes.map(l=>Math.atan2(-l.uy,-l.ux)).sort((a,b)=>a-b);
+  for(let k=0;k<ang.length;k++){let a0=ang[k],a1=ang[(k+1)%ang.length];if(a1<=a0)a1+=Math.PI*2;const am=(a0+a1)/2,ux=Math.cos(am),uy=Math.sin(am);CH.push([ux,uy]);
+   for(let r=CR+1;r<90;r+=0.4){const cx=C[0]+ux*r,cy=C[1]+uy*r;if(cx<0||cy<0||cx>=MW||cy>=MH)break;
+    for(let dy=-3;dy<=3;dy++)for(let dx=-3;dx<=3;dx++){if(dx*dx+dy*dy>2.0*2.0)continue;const x=Math.floor(cx+dx),y=Math.floor(cy+dy);if(!inB(x,y))continue;const i=y*MW+x;if(prot[i]||brg[i])continue;ban[i]=1;keep[i]=0;}}}}
+ // 8인 compact: 네 축(위·아래·왼·오른쪽)을 따라 바깥 바다까지 물길 (사분면끼리 배로 오감)
+ if(compact&&many){const AW=globalThis.__AW||3.5;for(let i=0;i<NN;i++){if(brg[i])continue;const x=i%MW+.5-C[0],y=((i/MW)|0)+.5-C[1];if(Math.hypot(x,y)<CR+1.5)continue;if(Math.abs(x)<AW||Math.abs(y)<AW){ban[i]=1;keep[i]=0;}}}
  // 3.6) 뒷마당 길목: 본진에서 언덕길로 곧장 가장 가까운 3번째 멀티로
  const cor=[];
  for(const s of sp){const R=(s.g&&s.g.R)||9;let t=null,bd=1e9;for(const n of (typeof NAT!=='undefined'?NAT:[])){if(n.kind!=='third')continue;const d=Math.hypot(n.cx-s.cx,n.cy-s.cy);if(d<bd){bd=d;t=n;}}
@@ -13533,7 +13589,7 @@ function islandize(sp){
   const {s,ux,uy,R}=c;for(let y=Math.floor(s.cy-R-5);y<=s.cy+R+5;y++)for(let x=Math.floor(s.cx-R-5);x<=s.cx+R+5;x++){if(!inB(x,y))continue;const i=y*MW+x;const rx=x+.5-s.cx,ry=y+.5-s.cy,al=rx*ux+ry*uy,pp=Math.abs(-rx*uy+ry*ux);
    if(al>R-6&&al<R+5&&pp<=2.2){if(terr[i]===7){terr[i]=0;rampT[i]=1;}else if(hgt[i]&&(terr[i]===3||terr[i]===4||terr[i]===5))terr[i]=0;}}}
  // 7) 4방향 대칭: 네 방향 중 하나라도 바다인 칸은 바다로 (덧붙은 땅 제거)
- if(sp.length===4&&MW===MH){const isW=i=>terr[i]===1;const rot=(x,y)=>x*MW+(MW-1-y);const kill=[];
+ if((sp.length===4||sp.length===8)&&MW===MH){const isW=i=>terr[i]===1;const rot=(x,y)=>x*MW+(MW-1-y);const kill=[];
   for(let y=0;y<MH;y++)for(let x=0;x<MW;x++){const i=y*MW+x;if(isW(i))continue;let xx=x,yy=y,w=false;for(let r=0;r<3;r++){const j=rot(xx,yy);const nx=MW-1-yy,ny=xx;xx=nx;yy=ny;if(isW(j)){w=true;break;}}if(w)kill.push(i);}
   for(const i of kill){terr[i]=1;hgt[i]=0;BRT[i]=0;if(typeof rampT!=='undefined')rampT[i]=0;}}
  // 8) 내해 없음: 바깥 바다와 이어지지 않은 물(막힌 호수·웅덩이)은 땅으로
@@ -13578,7 +13634,7 @@ function islandize(sp){
     const rotP=(x,y,k)=>{for(let q=0;q<k;q++){const nx2=MW-y,ny2=x;x=nx2;y=ny2;}return [x,y];};
     for(const old of live){const i0=BRG.indexOf(old);if(i0>=0)BRG.splice(i0,1);}
     const NS=10;
-    for(let k=0;k<4;k++){for(const i0 of T0){const i=rotT(i0,k);terr[i]=2;occ[i]=0;}
+    for(let k=0;k<4;k++){for(const i0 of T0){const i=rotT(i0,k);terr[i]=2;occ[i]=0;BRT[i]=0;}
      // 휜 상판: 짧은 판자 여러 장을 곡선을 따라
      const NT=NS+(P3?3:0);for(let j=0;j<NT;j++){const A=j<NS?bz(j/NS):path(1+(j-NS)/3),B=j<NS?bz((j+1)/NS):path(1+(j+1-NS)/3);const [ax2,ay2]=rotP(A[0],A[1],k),[bx2,by2]=rotP(B[0],B[1],k);const dx=bx2-ax2,dy=by2-ay2,dl=Math.hypot(dx,dy)||1;
       const tiles=[];for(let t=0;t<=dl;t+=0.35)for(let o=-r.w/2;o<=r.w/2;o+=0.35){const x=Math.floor(ax2+dx/dl*t-dy/dl*o),y=Math.floor(ay2+dy/dl*t+dx/dl*o);if(inB(x,y)&&terr[y*MW+x]===2&&!tiles.includes(y*MW+x))tiles.push(y*MW+x);}
@@ -13597,7 +13653,7 @@ function islandize(sp){
   const h0=hills.slice().sort((a,b)=>Math.hypot(a.cx-m0.cx,a.cy-m0.cy)-Math.hypot(b.cx-m0.cx,b.cy-m0.cy))[0];
   if(m0&&h0){const ch=[];const set=(i,t,r,h)=>ch.push([i,t,r,h]);
    // 언덕 외곽: 기존 언덕길을 절벽으로 닫음
-   for(let y=Math.floor(h0.cy-15);y<=h0.cy+15;y++)for(let x=Math.floor(h0.cx-15);x<=h0.cx+15;x++){if(!inB(x,y))continue;const i=y*MW+x;if(rampT[i]&&Math.hypot(x+.5-h0.cx,y+.5-h0.cy)<15)set(i,7,0,1);}
+   for(let y=Math.floor(h0.cy-15);y<=h0.cy+15;y++)for(let x=Math.floor(h0.cx-15);x<=h0.cx+15;x++){if(!inB(x,y))continue;const i=y*MW+x;if(rampT[i]&&Math.hypot(x+.5-h0.cx,y+.5-h0.cy)<15){const ed=globalThis.__H10E||[-0.72,0.69],el=Math.hypot(ed[0],ed[1]),rx=x+.5-h0.cx,ry=y+.5-h0.cy,rl=Math.hypot(rx,ry)||1;if(sp.length===4&&(rx*ed[0]+ry*ed[1])/el/rl>0.8)continue;set(i,7,0,1);}}
    const ux=(m0.cx-h0.cx),uy=(m0.cy-h0.cy),L=Math.hypot(ux,uy),vx=ux/L,vy=uy/L;
    const firstCliff=(cx,cy,dx,dy)=>{for(let t=0;t<30;t+=0.25){const x=Math.floor(cx+dx*t),y=Math.floor(cy+dy*t);if(!inB(x,y))return -1;if(terr[y*MW+x]===7)return t;}return -1;};
    const carve=(cx,cy,dx,dy,t1)=>{const out=[];for(let t=t1-1.2;t<=t1+2.6;t+=0.25)for(let o=-1.9;o<=1.9;o+=0.25){const x=Math.floor(cx+dx*t-dy*o),y=Math.floor(cy+dy*t+dx*o);if(!inB(x,y))continue;const i=y*MW+x;if(terr[i]===7)set(i,0,1,1);}return [cx+dx*(t1+3),cy+dy*(t1+3)];};
@@ -13605,6 +13661,9 @@ function islandize(sp){
    if(th>0&&tm>0){const A=carve(h0.cx,h0.cy,vx,vy,th),B=carve(m0.cx,m0.cy,-vx,-vy,tm);
     // 두 언덕길 사이 낮은 땅길 (물·바위·숲 치움)
     const D=Math.hypot(B[0]-A[0],B[1]-A[1]);for(let t=0;t<=D;t+=0.25)for(let o=-2.2;o<=2.2;o+=0.25){const x=Math.floor(A[0]+(B[0]-A[0])/D*t-(B[1]-A[1])/D*o),y=Math.floor(A[1]+(B[1]-A[1])/D*t+(B[0]-A[0])/D*o);if(!inB(x,y))continue;const i=y*MW+x;if(!hgt[i]&&(terr[i]===1||terr[i]===3||terr[i]===4||terr[i]===5))set(i,0,0,0);}}
+   // 언덕 왼쪽 아래(사분면 안쪽 땅 쪽)에 언덕길 1개 더
+   if(sp.length===4){const ed=globalThis.__H10E||[-0.72,0.69],el=Math.hypot(ed[0],ed[1]),ex=ed[0]/el,ey=ed[1]/el;const te=firstCliff(h0.cx,h0.cy,ex,ey);
+    globalThis.__H10X={te,h0:[h0.cx,h0.cy]};if(te>0){const E=carve(h0.cx,h0.cy,ex,ey,te);for(let y=Math.floor(E[1]-3);y<=E[1]+3;y++)for(let x=Math.floor(E[0]-3);x<=E[0]+3;x++){if(!inB(x,y))continue;const i=y*MW+x;if(Math.hypot(x+.5-E[0],y+.5-E[1])<=3&&!hgt[i]&&(terr[i]===3||terr[i]===4||terr[i]===5))set(i,0,0,0);}}}
    const rotT=(i,k)=>{let x=i%MW,y=(i/MW)|0;for(let q=0;q<k;q++){const nx=MW-1-y,ny=x;x=nx;y=ny;}return y*MW+x;};
    for(let k=0;k<4;k++)for(const [i0,t,r,h] of ch){const i=rotT(i0,k);terr[i]=t;rampT[i]=r;hgt[i]=h;BRT[i]=0;}
    globalThis.__H10={m0:[m0.cx,m0.cy],h0:[h0.cx,h0.cy],th,tm,n:ch.length};}}
@@ -13615,7 +13674,7 @@ function islandize(sp){
   let first=-1,last=-1;for(let t=0;t<=L;t+=0.5){const x=Math.floor(mx+ax*t),y=Math.floor(my+ay*t);if(inB(x,y)&&terr[y*MW+x]===2){if(first<0)first=t;last=t;}}
   if(first>=0)addDeck(mx,my,ax,ay,first,last,6);}
  return {mids:mids.length,decks:decks.length};}
-{const _bm=buildMap;buildMap=function(key){const sp=_bm.apply(this,arguments);try{if(Array.isArray(sp)&&sp.length)islandize(sp);}catch(e){console.error(e);}return sp;};}
+{const _bm=buildMap;buildMap=function(key){const sp=_bm.apply(this,arguments);try{if(Array.isArray(sp)&&sp.length&&!globalThis.__noIsl)islandize(sp);}catch(e){console.error(e);}return sp;};}
 // 영국이 플레이어일 때: 레이더 범위의 적은 안개 속에서도 보임
 {const _uf=updFog;updFog=function(){const r=_uf.apply(this,arguments);try{if(fo(0)!=='uk')return r;const R=26,R2=R*R;for(const b of RADAR[0]||[]){const cx=b.x/T,cy=b.y/T;for(let y=Math.max(0,Math.floor(cy-R));y<=Math.min(MH-1,Math.ceil(cy+R));y++)for(let x=Math.max(0,Math.floor(cx-R));x<=Math.min(MW-1,Math.ceil(cx+R));x++){const dx=x+.5-cx,dy=y+.5-cy;if(dx*dx+dy*dy<=R2)fvis[y*MW+x]=1;}}}catch(e){}return r;};}
 // 함선 시야 대폭 증가 (기본 9칸 → 15칸)
@@ -13623,14 +13682,15 @@ function islandize(sp){
 // 조선소는 공장(차량 생산 건물)을 먼저 지어야 지을 수 있음
 for(const f of KEEP){const F=FAC[f];const sy=F.build.find(k=>ROLE[k]==='sea'),vf=F.build.find(k=>ROLE[k]==='veh');if(sy&&vf&&BD[sy])BD[sy].req=vf;}
 // 디 오션 · 빅 헌트 맵 삭제
-try{for(const mk of Object.keys(MAPS)){if(mk==='forest')continue;delete MAPS[mk];const b=document.querySelector(`#mapSeg button[data-v="${mk}"]`);if(b)b.remove();}if(cfg.map!=='forest'){cfg.map='forest';try{localStorage.setItem('wd_cfg',JSON.stringify(cfg));}catch(e){}}}catch(e){}
+try{const KEEPM=['forest','hunters'];for(const mk of Object.keys(MAPS)){if(KEEPM.includes(mk))continue;delete MAPS[mk];const b=document.querySelector(`#mapSeg button[data-v="${mk}"]`);if(b)b.remove();}if(!KEEPM.includes(cfg.map)){cfg.map='forest';try{localStorage.setItem('wd_cfg',JSON.stringify(cfg));}catch(e){}}}catch(e){}
 globalThis.V200=true;
 })();
 
 // 더 포레스트 = 스타크래프트 파이썬 크기 (128×128칸): 위치는 128칸 기준 그대로, 기지 크기는 유지
-try{Object.assign(LAYOUTS.python,{_sq:1,_off:(MW-128)/2,_rs:Math.sqrt(MW/128)});}catch(e){}
+try{Object.assign(LAYOUTS.python,{_sq:1,_off:(MW-128)/2,_rs:Math.sqrt(MW/128)});Object.assign(LAYOUTS.hunters,{groups:[{main:[17,17],R:11.5,nat:[41,21],natO:[0,-1],mouth:[42,36]},{main:[64,15],R:11.5,nat:[87,22],natO:[0,-1],mouth:[86,37]}],hills:[{c:[46,46],o:[-0.71,-0.71],r:8,ramps:[[0.71,0.71],[-0.71,-0.71]]}],_sq:undefined,_off:undefined,_rs:undefined});}catch(e){} // 헌팅 그라운드도 더 헌터스 크기 128×128
 // ---- QA 수정 (F.V.2.0.0) ----
 try{MAPS.forest.desc='4인 섬 맵 (스타크래프트 파이썬 크기). 모서리 언덕 본진에서 언덕길 3개 — 앞마당(바닷물이 들어와 조선소 가능) · 뒷마당 · 중앙 언덕 멀티. 앞마당 입구에서 넓은 길이 사분면 중간 길목으로 이어지고, 중앙은 동그랗게 휜 나무다리 4개가 둘러싸 배가 다리 밑으로 네 사분면을 오가요.';}catch(e){}
+try{MAPS.hunters.desc='8인 섬 맵 (더 헌터스형). 모서리·가장자리 본진 8개, 언덕 멀티 4개를 낀 바람개비 섬 4개. 해자를 두른 중앙 섬은 언덕 쪽 다리 4개로, 이웃 섬끼리는 물길 위 다리 4개로 이어지고, 배는 다리 밑으로 어디든 지나가요.';}catch(e){}
 // Esc로 열린 창 닫기 (백과사전·전적·팀 편성)
 window.addEventListener('keydown',ev=>{if(ev.key!=='Escape')return;const vis=id=>{const e=document.getElementById(id);return e&&!e.classList.contains('hidden')&&getComputedStyle(e).display!=='none';};
  let b=null;if(vis('codex'))b=document.getElementById('cxX');else if(vis('stats'))b=document.getElementById('stX');else if(vis('teamDlg'))b=[...document.querySelectorAll('#teamDlg button')].find(x=>x.textContent.trim()==='확인');
