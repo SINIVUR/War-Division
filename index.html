@@ -13573,7 +13573,7 @@ function islandize(sp){
     let P3=null;
     const path=t=>{if(!P3||t<=1)return bz(Math.min(1,t));const q=t-1;return [P2[0]+(P3[0]-P2[0])*q,P2[1]+(P3[1]-P2[1])*q];};const TT=P3?2:1;
     const T0=new Set(),RW=r.w/2+0.55;
-    for(let q=0;q<=TT;q+=0.01){const [cx,cy]=path(q);for(let dy=-3;dy<=3;dy++)for(let dx=-3;dx<=3;dx++){const x=Math.floor(cx+dx),y=Math.floor(cy+dy);if(!inB(x,y))continue;{const rr=Math.hypot(x+.5-C[0],y+.5-C[1]);if(Math.abs(rr-RrF)>RW)continue;let ang=Math.atan2(y+.5-C[1],x+.5-C[0])-a0;while(ang>Math.PI)ang-=2*Math.PI;while(ang<-Math.PI)ang+=2*Math.PI;const f=ang/da;if(f<0||f>1)continue;}const i=y*MW+x;if(hgt[i]||terr[i]===7||hillNear(x,y,HC))continue;T0.add(i);}}
+    for(let q=0;q<=TT;q+=0.01){const [cx,cy]=path(q);for(let dy=-3;dy<=3;dy++)for(let dx=-3;dx<=3;dx++){const x=Math.floor(cx+dx),y=Math.floor(cy+dy);if(!inB(x,y))continue;{const rr=Math.hypot(x+.5-C[0],y+.5-C[1]);if(Math.abs(rr-RrF)>RW)continue;let ang=Math.atan2(y+.5-C[1],x+.5-C[0])-a0;while(ang>Math.PI)ang-=2*Math.PI;while(ang<-Math.PI)ang+=2*Math.PI;const f=ang/da;if(f<0||f>1)continue;/* 끝 모서리 둥글게 (반지름 약 1.3칸) */{const cr=RW*0.95,sEnd=Math.min(f,1-f)*Math.abs(da)*RrF,oo=Math.abs(rr-RrF);if(sEnd<cr&&oo>RW-cr&&Math.hypot(cr-sEnd,oo-(RW-cr))>cr)continue;if(sEnd<1.0&&oo>0.55)continue;}}const i=y*MW+x;if(hgt[i]||terr[i]===7||hillNear(x,y,HC))continue;T0.add(i);}}
     const rotT=(i,k)=>{let x=i%MW,y=(i/MW)|0;for(let q=0;q<k;q++){const nx2=MW-1-y,ny2=x;x=nx2;y=ny2;}return y*MW+x;};
     const rotP=(x,y,k)=>{for(let q=0;q<k;q++){const nx2=MW-y,ny2=x;x=nx2;y=ny2;}return [x,y];};
     for(const old of live){const i0=BRG.indexOf(old);if(i0>=0)BRG.splice(i0,1);}
@@ -13582,14 +13582,14 @@ function islandize(sp){
      // 휜 상판: 짧은 판자 여러 장을 곡선을 따라
      const NT=NS+(P3?3:0);for(let j=0;j<NT;j++){const A=j<NS?bz(j/NS):path(1+(j-NS)/3),B=j<NS?bz((j+1)/NS):path(1+(j+1-NS)/3);const [ax2,ay2]=rotP(A[0],A[1],k),[bx2,by2]=rotP(B[0],B[1],k);const dx=bx2-ax2,dy=by2-ay2,dl=Math.hypot(dx,dy)||1;
       const tiles=[];for(let t=0;t<=dl;t+=0.35)for(let o=-r.w/2;o<=r.w/2;o+=0.35){const x=Math.floor(ax2+dx/dl*t-dy/dl*o),y=Math.floor(ay2+dy/dl*t+dx/dl*o);if(inB(x,y)&&terr[y*MW+x]===2&&!tiles.includes(y*MW+x))tiles.push(y*MW+x);}
-      if(tiles.length){for(const i of tiles)BRT[i]=1;BRG.push({cx:(ax2+bx2)/2,cy:(ay2+by2)/2,ax:dx/dl,ay:dy/dl,len:dl+0.5,w:2*RW+0.2,tiles,mine9:1});}}
+      /* 픽셀 다리: 매끈한 판자 그림 대신 게임의 타일 다리로 그림 (BRT=0) */for(const i of tiles)BRT[i]=0;}
      BR9.push(0);}
     // 상판 밖으로 삐져나온 다리 칸(예전 T자 조각 등)은 주변 따라 물 또는 땅으로 → 다리 주변이 깔끔
-    {const D9=BRG.filter(d=>d.mine9);const cov=(x,y)=>D9.some(d=>{const dx=x-d.cx,dy=y-d.cy;return Math.abs(dx*d.ax+dy*d.ay)<=d.len/2+0.15&&Math.abs(-dx*d.ay+dy*d.ax)<=d.w/2+0.15;});
+    const ALL9=new Set();for(let k=0;k<4;k++)for(const i0 of T0)ALL9.add(rotT(i0,k));
+    {const cov=(x,y)=>ALL9.has(Math.floor(y)*MW+Math.floor(x));
      const fix=[];for(let i=0;i<NN;i++){if(terr[i]!==2)continue;const x=i%MW,y=(i/MW)|0;if(Math.hypot(x+.5-C[0],y+.5-C[1])>40)continue;if(cov(x+.5,y+.5))continue;let w=0;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){if(!dx&&!dy)continue;const j=(y+dy)*MW+x+dx;if(terr[j]===1)w++;}fix.push([i,w>=3?1:0]);}
      for(const [i,t] of fix){terr[i]=t;BRT[i]=0;}
-     for(const d of D9)d.tiles=d.tiles.filter(i=>terr[i]===2);}
-    const ALL9=new Set();for(let k=0;k<4;k++)for(const i0 of T0)ALL9.add(rotT(i0,k));
+     }
     for(let j=BRG.length-1;j>=0;j--){const d=BRG[j];if(d.mine9)continue;if(Math.hypot(d.cx-C[0],d.cy-C[1])<40||d.tiles.some(i=>ALL9.has(i)))BRG.splice(j,1);}}}}
  // 10) 중앙 언덕 4개: 외곽선은 모두 닫고, 자기 사분면 본진 쪽으로 언덕길 1개 + 본진에서도 언덕 쪽으로 언덕길 1개, 그 사이 땅길 (한 곳만 만들어 4방향 똑같이)
  if(compact){const hills=(typeof NAT!=='undefined'?NAT:[]).filter(n=>n.kind==='hill');
