@@ -13921,6 +13921,12 @@ try{const WR={us:.59,uk:.58,in:.575,ro:.535,hu:.53,cn:.515,ca:.51,pl:.505,fi:.50
  if(typeof balG!=='undefined')balG=null;}catch(e){}
 // 러시 빌드: 병영이 제때 올라가게 고친 만큼 첫 공격을 조금 더 크게 (6기로 나가 수비에 막히던 것)
 try{const B=id=>AI_BUILDS.find(b=>b.id===id);Object.assign(B('rax2'),{first:210,size:10});Object.assign(B('rax3'),{first:250,size:16});}catch(e){}
+// ---------------- 2.8) 밸런스 4차 (총검증 800판: 이탈리아 60.5% … 미국 41%) → 45~55% 밖 진영만 ±4% ----------------
+try{const WR={it:.605,pl:.58,de:.57,uk:.45,us:.41};
+ for(const f in WR){const m=Math.max(0.96,Math.min(1.04,Math.pow(0.5/WR[f],0.4)));FBAL2[f]=+((FBAL2[f]||1)*m).toFixed(3);}
+ if(typeof balG!=='undefined')balG=null;}catch(e){}
+// 약한 빌드: 공중 39.6% · 견제 38.8% → 일꾼 +2 (정석과 같게), 견제는 병력의 1/3만 견제에 씀
+try{const B=id=>AI_BUILDS.find(b=>b.id===id);Object.assign(B('air'),{wk:2});Object.assign(B('harass'),{wk:2,raid:0.35,size:16});}catch(e){}
 // ---------------- 3) 새 특성: 정적 수치 ----------------
 const trainedAt=(f,role)=>{const s=new Set();for(const b of FAC[f].build)if(ROLE[b]===role)for(const k of (BD[b].train||[]))s.add(k);return s;};
 const AU_INF=trainedAt('au','inf');
