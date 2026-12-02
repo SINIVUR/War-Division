@@ -13782,7 +13782,8 @@ function enemyCount(p,team){const n={prod:0,hq:0,gas:0,def:0,air:0,sea:0,inf:0,v
  for(const e of ents){if(e.dead||e.type!=='bld'||e.team!==team)continue;if(!seen(e,p.id)&&!(p.ai.kb&&p.ai.kb.has(e.id)))continue;const d=BD[e.kind],r=ROLE[e.kind];
   if(d.drop)n.hq++;else if(d.gas)n.gas++;else if(d.atk)n.def++;else if(d.up)n.up++;if(isProd(e.kind)){n.prod++;if(r==='inf')n.inf++;else if(r==='veh')n.veh++;else if(r==='air'||r==='hang')n.air++;else if(r==='sea')n.sea++;}}return n;}
 function readBuild(p,team){const h=H(p);if(!h||team==null)return;const n=enemyCount(p,team),t=G.time;let read='';
- if(t<300&&n.inf>=2&&n.hq<=1)read='rush';
+ if(t<300&&n.inf>=2&&n.hq<=1){ // 정찰로 러시를 알아채는 건 사람처럼 65%만 (못 보면 몰려오는 병력을 보고 나중에 대응)
+  if(h.rushSeen==null)h.rushSeen=Math.random()<0.65;if(h.rushSeen)read='rush';}
  else if(t<360&&n.hq>=2&&n.prod<=2&&n.def===0)read='greedy';
  else if(t<330&&n.sea>=2)read='navy';
  else if((n.air>=2&&t<420)||(n.air>=1&&t<270))read='air';
@@ -13932,6 +13933,10 @@ try{for(const [f,m] of [['hu',0.96],['it',1.04],['su',1.04]])FBAL2[f]=+((FBAL2[f
 // 빌드: 2병영 38.4% · 견제 38.2% (확실히 약함) / 생더블 58.5% (확실히 강함)
 try{const B=id=>AI_BUILDS.find(b=>b.id===id);Object.assign(B('rax2'),{wk:-6});Object.assign(B('harass'),{raid:0.25});Object.assign(B('dbl'),{wk:6});
  if(typeof OPENERS!=='undefined'&&OPENERS.rax2){const st=OPENERS.rax2.find(x=>x[0]==='go');if(st)st[1]=8;}}catch(e){}
+// ---------------- 2.10) 밸런스 6차 (정밀 1600판: 영국 42% · 캐나다 57.5%만 경계 밖) ----------------
+try{for(const [f,m] of [['uk',1.04],['ca',0.97]])FBAL2[f]=+((FBAL2[f]||1)*m).toFixed(3);if(typeof balG!=='undefined')balG=null;}catch(e){}
+// 수비 후 역공 62.2%: 방어 건물 3 + 확장 2 + 가장 많은 일꾼(+12) → 일꾼 +8
+try{const B=id=>AI_BUILDS.find(b=>b.id===id);Object.assign(B('turtle'),{wk:8});}catch(e){}
 // ---------------- 3) 새 특성: 정적 수치 ----------------
 const trainedAt=(f,role)=>{const s=new Set();for(const b of FAC[f].build)if(ROLE[b]===role)for(const k of (BD[b].train||[]))s.add(k);return s;};
 const AU_INF=trainedAt('au','inf');
