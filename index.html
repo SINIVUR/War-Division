@@ -13927,6 +13927,11 @@ try{const WR={it:.605,pl:.58,de:.57,uk:.45,us:.41};
  if(typeof balG!=='undefined')balG=null;}catch(e){}
 // 약한 빌드: 공중 39.6% · 견제 38.8% → 일꾼 +2 (정석과 같게), 견제는 병력의 1/3만 견제에 씀
 try{const B=id=>AI_BUILDS.find(b=>b.id===id);Object.assign(B('air'),{wk:2});Object.assign(B('harass'),{wk:2,raid:0.35,size:16});}catch(e){}
+// ---------------- 2.9) 밸런스 5차 (정밀 1600판: 오차 ±7%p 밖은 헝가리 61% · 이탈리아 42.3% · 소련 42%만) ----------------
+try{for(const [f,m] of [['hu',0.96],['it',1.04],['su',1.04]])FBAL2[f]=+((FBAL2[f]||1)*m).toFixed(3);if(typeof balG!=='undefined')balG=null;}catch(e){}
+// 빌드: 2병영 38.4% · 견제 38.2% (확실히 약함) / 생더블 58.5% (확실히 강함)
+try{const B=id=>AI_BUILDS.find(b=>b.id===id);Object.assign(B('rax2'),{wk:-6});Object.assign(B('harass'),{raid:0.25});Object.assign(B('dbl'),{wk:6});
+ if(typeof OPENERS!=='undefined'&&OPENERS.rax2){const st=OPENERS.rax2.find(x=>x[0]==='go');if(st)st[1]=8;}}catch(e){}
 // ---------------- 3) 새 특성: 정적 수치 ----------------
 const trainedAt=(f,role)=>{const s=new Set();for(const b of FAC[f].build)if(ROLE[b]===role)for(const k of (BD[b].train||[]))s.add(k);return s;};
 const AU_INF=trainedAt('au','inf');
