@@ -2433,7 +2433,7 @@ function aiThink(p){
  // 일꾼
  // 건설
  const build=kind=>{
-  const d=BD[kind];if(!reqMet(p.id,kind))return false;if(p.ai.saveHQ&&kind!==F.hq&&roleOf(kind)!=='sup'&&tm.coal-d.cost[0]<BD[F.hq].cost[0])return 'wait';if(tm.coal<d.cost[0]||tm.ether<d.cost[1])return 'wait';
+  const d=BD[kind];if(!reqMet(p.id,kind))return false;if(p.ai.saveHQ&&kind!==F.hq&&roleOf(kind)!=='sup'&&tm.coal-d.cost[0]<BD[F.hq].cost[0])return 'wait';if(p.ai.opSave&&BD[p.ai.opSave]&&kind!==p.ai.opSave&&roleOf(kind)!=='sup'&&tm.coal-d.cost[0]<BD[p.ai.opSave].cost[0])return 'wait';if(tm.coal<d.cost[0]||tm.ether<d.cost[1])return 'wait';
   const spot=G.diff>=1?aiSpot(p,kind,base):findSpot(p.id,kind,base.x,base.y);if(!spot)return 'nospot';
   const w=wk.filter(u=>u.state==='gather'&&!u.carry).sort((a,b)=>dist(a.x,a.y,spot[0]*T,spot[1]*T)-dist(b.x,b.y,spot[0]*T,spot[1]*T))[0]||wk.find(u=>u.state==='idle');
   if(!w)return false;
@@ -8719,11 +8719,11 @@ function opExpand(p,c){const F=FAC[p.fac],cost=BD[F.hq].cost;if(p.coal<cost[0]||
  if(!best)return 'skip';const w=c.wk.filter(u=>u.state==='gather'&&!u.carry&&!u.scouting).sort((a,b)=>dist(a.x,a.y,best.hq[0]*T,best.hq[1]*T)-dist(b.x,b.y,best.hq[0]*T,best.hq[1]*T))[0];if(!w)return false;
  p.coal-=cost[0];p.ether-=cost[1];orderSite(w,F.hq,best.hq[0],best.hq[1]);return true;}
 function opRun(p,c){const ai=p.ai,L=ai.op;if(!L)return;
- if(ai.opI>=L.length||G.time>(ai.opEnd||480)){ai.opOn=false;ai.wkCut=0;ai.op=null;return;}
+ if(ai.opI>=L.length||G.time>(ai.opEnd||480)){ai.opOn=false;ai.wkCut=0;ai.op=null;ai.opSave=null;return;}
  ai.opOn=true;ai.wkN=c.wk.length;const F=FAC[p.fac];
  const s=L[ai.opI],kind=s[0],w=s[1]||0;
  if(ai.opSt!==ai.opI){ai.opSt=ai.opI;ai.opT=G.time;}
- const next=()=>{ai.opI++;ai.opSt=-1;};
+ const next=()=>{ai.opI++;ai.opSt=-1;ai.opSave=null;};
  if(kind!=='go'&&G.time-ai.opT>60){next();return;} // 막힌 단계는 건너뜀 (요건 미충족·자리 없음)
  if(kind==="cut"){const W=w+(ai.opWkB||0);if(c.wk.length>=W){ai.wkCut=W;next();}return;}
  if(kind==='wk'){ai.wkCut=0;next();return;}
@@ -8736,7 +8736,9 @@ function opRun(p,c){const ai=p.ai,L=ai.op;if(!L)return;
  if(!k||!BD[k]){next();return;}
  if(c.have(k)>=cnt){next();return;}
  if(!reqMet(p.id,k))return;
- const r=c.build(k);if(r===true)next();}
+ // 자원을 모으는 동안은 건너뛰기 시간에 안 셈 (단, 한 단계에서 150초 넘게 못 지으면 건너뜀)
+ {const co=BD[k].cost||[0,0];if(p.coal<co[0]||(p.ether||0)<co[1]){if(ai.opW!==ai.opI){ai.opW=ai.opI;ai.opW0=G.time;}if(G.time-ai.opW0<150){ai.opT=G.time;ai.opSave=k;}else ai.opSave=null;return;}}
+ ai.opSave=null;const r=c.build(k);if(r===true)next();}
 {const _ab=aiApplyBuild;aiApplyBuild=function(p,b){_ab.apply(this,arguments);try{const L=b&&OPENERS[b.id];if(L&&!p.noV2&&!p.noBO){p.ai.op=L;p.ai.opI=0;p.ai.opSt=-1;p.ai.opEnd=b.id==='turtle'||b.id==='dbl'||b.id==='tech'?540:420;p.ai.opOn=true;try{p.ai.opWkB=DBON.wk[dIdx(p.id)]||0;}catch(e){p.ai.opWkB=0;}}}catch(e){console.error(e);}};}
 {const _ah=aiHuman;aiHuman=function(p,c){try{if(!p.human&&p.ai&&p.ai.op&&!G.camp)opRun(p,c);}catch(e){console.error(e);if(p.ai){p.ai.op=null;p.ai.opOn=false;p.ai.wkCut=0;}}return _ah.apply(this,arguments);};}
 // 일꾼 생산 중단 (올인 빌드)
@@ -13913,6 +13915,12 @@ try{const WR={it:.845,us:.80,uk:.80,de:.76,fr:.705,th:.64,jp:.58,su:.545,ca:.475
 try{const WR={de:.64,it:.625,uk:.605,in:.565,th:.55,su:.54,fr:.54,us:.525,ca:.525,au:.47,jp:.465,cn:.40,pl:.39,hu:.39,fi:.385,ro:.385};
  for(const f in WR){const m=Math.max(0.9,Math.min(1.1,Math.pow(0.5/WR[f],0.4)));FBAL2[f]=+((FBAL2[f]||1)*m).toFixed(3);}
  if(typeof balG!=='undefined')balG=null;}catch(e){}
+// ---------------- 2.7) 밸런스 3차 (총검증 800판: 미국 59% … 소련 42%, 모두 오차 범위 안) → ±5% 이내 미세 조정 ----------------
+try{const WR={us:.59,uk:.58,in:.575,ro:.535,hu:.53,cn:.515,ca:.51,pl:.505,fi:.505,jp:.50,au:.47,th:.46,fr:.45,it:.43,de:.425,su:.42};
+ for(const f in WR){const m=Math.max(0.95,Math.min(1.05,Math.pow(0.5/WR[f],0.4)));FBAL2[f]=+((FBAL2[f]||1)*m).toFixed(3);}
+ if(typeof balG!=='undefined')balG=null;}catch(e){}
+// 러시 빌드: 병영이 제때 올라가게 고친 만큼 첫 공격을 조금 더 크게 (6기로 나가 수비에 막히던 것)
+try{const B=id=>AI_BUILDS.find(b=>b.id===id);Object.assign(B('rax2'),{first:210,size:10});Object.assign(B('rax3'),{first:250,size:16});}catch(e){}
 // ---------------- 3) 새 특성: 정적 수치 ----------------
 const trainedAt=(f,role)=>{const s=new Set();for(const b of FAC[f].build)if(ROLE[b]===role)for(const k of (BD[b].train||[]))s.add(k);return s;};
 const AU_INF=trainedAt('au','inf');
