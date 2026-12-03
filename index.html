@@ -14051,7 +14051,8 @@ function art(k){if(artCache[k])return artCache[k];try{const c=unitArt(k,0,false,
 function cards(){try{const row=document.getElementById('facRow');if(!row)return;
  // 순서: 연합 → 추축
  const order=ALL.slice().sort((a,b)=>((FSIDE[a]==='연합'?0:1)-(FSIDE[b]==='연합'?0:1))||ALL.indexOf(a)-ALL.indexOf(b));
- for(const f of order){const el=row.querySelector(`.fac[data-f="${f}"]`);if(el)row.appendChild(el);}
+ // 순서가 이미 맞으면 건드리지 않음 (다시 붙이면 변화 감지 → 또 정렬하는 무한 반복이 생겨 클릭이 씹힘)
+ {const cur=[...row.querySelectorAll('.fac')].map(e=>e.dataset.f).filter(f=>TR[f]);const want=order.filter(f=>cur.includes(f));if(cur.join()!==want.join())for(const f of want){const el=row.querySelector(`.fac[data-f="${f}"]`);if(el)row.appendChild(el);}}
  for(const el of row.querySelectorAll('.fac')){const f=el.dataset.f;if(!TR[f]){el.remove();continue;}
   const fd=el.querySelector('.fd');const want=BTAG(f)+' · '+TR[f][2];if(fd&&fd.textContent!==want)fd.textContent=want;
   const tn=el.querySelector('.ftn');if(tn)tn.textContent='★ '+TR[f][1][0];
