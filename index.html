@@ -409,7 +409,7 @@ body.pc #cmd .btn.hasic>span{font-size:11px}
   <div class="wrap">
     <div class="left">
       <h1>워 디비전</h1>
-      <div class="en">WAR DIVISION · 1943 <span style="opacity:.7;letter-spacing:1px">F.V.2.1.0</span></div>
+      <div class="en">WAR DIVISION · 1943 <span style="opacity:.7;letter-spacing:1px">F.V.2.2.0</span></div>
       <div class="row" id="facRow">
         <div class="fac sel" data-f="us"><div class="bar" style="background:#6a6b4c"></div><div class="fn">미국</div><div class="fd">규격화 생산 · 기계 양산</div></div>
         <div class="fac" data-f="su"><div class="bar" style="background:#a8261e"></div><div class="fn">소련</div><div class="fd">일꾼이 건물로 · 물량</div></div>
@@ -8802,8 +8802,8 @@ Object.assign(FBAL2,{gr:1.12,ko:(FBAL2.ko||1)*1.07,es:1.08,za:1.07,ca:0.95,mn:0.
 // AI가 마지막으로 적 건물을 친 시각 기록 (위 '공격 안 감' 판정용)
 {const _dm=damage;damage=function(t,amt,src){try{if(t&&t.type==='bld'&&src&&src.team!=null&&t.team!==src.team&&G){const pl=P(src.team);if(pl&&pl.ai&&!pl.human)pl.ai._hitT=G.time;}}catch(e){}return _dm.apply(this,arguments);};}
 
-// 일꾼을 지나치게 많이 뽑지 않게 (AI 36명 상한) — 200 인구 중 60명이 일꾼이라 군대가 작고 석탄만 쌓이던 문제
-{const _tt=_tryTrain;_tryTrain=function(b,k,silent){try{const tm=P(b.team);if(tm&&!tm.human&&UD[k]&&UD[k].worker){let n=0;for(const e of ents)if(!e.dead&&e.team===b.team&&e.type==='unit'&&UD[e.kind].worker)n++;for(const e of ents)if(!e.dead&&e.team===b.team&&e.queue)for(const q of e.queue)if(UD[q]&&UD[q].worker)n++;if(n>=36)return false;}}catch(e){}return _tt.apply(this,arguments);};}
+// 일꾼을 지나치게 많이 뽑지 않게 (F.V.2.2.0: 본진 1개 36 · 2개 48 · 3개 이상 60명 상한) — 200 인구 중 60명이 일꾼이라 군대가 작고 석탄만 쌓이던 문제
+{const _tt=_tryTrain;_tryTrain=function(b,k,silent){try{const tm=P(b.team);if(tm&&!tm.human&&UD[k]&&UD[k].worker){let n=0;for(const e of ents)if(!e.dead&&e.team===b.team&&e.type==='unit'&&UD[e.kind].worker)n++;for(const e of ents)if(!e.dead&&e.team===b.team&&e.queue)for(const q of e.queue)if(UD[q]&&UD[q].worker)n++;let hq=0;for(const e of ents)if(!e.dead&&e.team===b.team&&e.type==='bld'&&e.built&&BD[e.kind].drop)hq++;if(n>=(hq>=3?60:hq===2?48:36))return false;}}catch(e){}return _tt.apply(this,arguments);};}
 // 에테르가 바닥나고 석탄만 많으면 에테르 시설을 더
 {const _ah2=aiHuman;aiHuman=function(p,c){const r=_ah2.apply(this,arguments);try{if(p.human||!p.alive||!p.ai)return r;const ai=p.ai,F=FAC[p.fac];
  if(!(ai._gasT>G.time)&&p.ether<120&&p.coal>1200&&F.gas){ai._gasT=G.time+25;if(!c.pending(F.gas)&&c.have(F.gas)<6)c.build(F.gas);}
@@ -14064,11 +14064,71 @@ function cards(){try{const row=document.getElementById('facRow');if(!row)return;
 body:not(.pc) #facRow .fac .uimg{height:78%;max-width:34%;bottom:6%}
 body:not(.pc) #facRow .fac .fn,body:not(.pc) #facRow .fac .fd{position:relative;z-index:1;max-width:68%}
 body.pc #title:not(.wizOn) #facRow .fac .uimg{height:62%!important;max-width:50%!important}
+/* 모바일: 미니맵 밑 '이전'·'지도' 버튼 없앰 (잘 안 쓰고 잘못 누르기 쉬움) */
+body:not(.pc) #camNav{display:none!important}
 `;document.head.appendChild(css);}
 cards();setTimeout(cards,0);setTimeout(cards,400);setTimeout(cards,1500);
 try{new MutationObserver(()=>{clearTimeout(cards._t);cards._t=setTimeout(cards,50);}).observe(document.getElementById('facRow'),{childList:true});}catch(e){}
 try{if(typeof showTrait==='function')showTrait();}catch(e){}
 globalThis.V210=true;
+})();
+
+// ===================== F.V.2.2.0 AI 강화: APM 450 · 일꾼 상한 확장 · 교전 집결 =====================
+(function(){
+// 1) 초극한급 APM 450 (PC·모바일 같게), 반응 0.15초
+try{DIFF_PC[5][1]=450;DIFF_PC[5][2]=0.15;DIFF_MB[5][1]=450;DIFF_MB[5][2]=0.15;}catch(e){console.error(e);}
+
+// 2) 일꾼 상한은 aifix.js에서 본진 수에 맞게 (1개 36 · 2개 48 · 3개 이상 60)
+
+// 3) 교전 집결: 큰 교전이 나면 근처 병력이 한 덩어리로 들어감 (찔끔찔끔 합류해 각개격파 당하던 문제)
+const val=u=>{const d=UD[u.kind];return (d.cost[0]||0)+(d.cost[1]||0);};
+const isArmy=u=>{if(u.dead||u.type!=='unit')return false;const d=UD[u.kind];return !d.worker&&d.dmg>0&&!u.raid&&!u.sg&&!u.hid&&!(u.morph>0)&&d.layer!=='n';};
+let acc=0;
+function tick(){for(const p of G.pl){if(!p.alive||p.human||!p.ai||(G.camp&&G.camp.hist))continue;
+  const mine=[],foes=[];for(const e of ents){if(e.type!=='unit'||e.dead)continue;if(e.team===p.id){if(isArmy(e))mine.push(e);}else if(enemy(p.id,e.team)&&isArmy(e)&&seen(e,p.id))foes.push(e);}
+  if(mine.length<4||foes.length<4)continue;
+  // 교전 중인 우리 유닛: 450 안에 적
+  const eng=[],engF=new Set();for(const u of mine){for(const v of foes){if((v.x-u.x)**2+(v.y-u.y)**2<450*450){eng.push(u);engF.add(v);break;}}}
+  if(eng.length<3||engF.size<4)continue;
+  let cx=0,cy=0;for(const v of engF){cx+=v.x;cy+=v.y;}cx/=engF.size;cy/=engF.size;
+  // 힘 비교: 교전 지점 900 안 적 vs 우리가 3200 안에서 모을 수 있는 병력
+  let ef=0;for(const v of foes)if((v.x-cx)**2+(v.y-cy)**2<900*900)ef+=val(v);
+  let mp=0;const reach=[];for(const u of mine){const d2=(u.x-cx)**2+(u.y-cy)**2;if(d2<3200*3200){mp+=val(u);reach.push([u,d2]);}}
+  if(mp<ef*0.55&&!(p.ai.commitT>G.time))continue; // 가망 없으면 합류 안 함 (후퇴 판단에 맡김)
+  const now=G.time;const go=[];
+  for(const [u,d2] of reach){if(d2<550*550)continue;if(u.state==='attack')continue;if((u._joinT||0)>now)continue;
+   if(u.amove&&(u.amove[0]-cx)**2+(u.amove[1]-cy)**2<500*500&&u.state==='amove')continue;
+   // 다른 곳(본진 방어 등)에서 이미 싸우는 유닛은 그대로
+   if(foes.some(v=>(v.x-u.x)**2+(v.y-u.y)**2<500*500))continue;go.push(u);}
+  if(!go.length)continue;
+  const o=AIB;AIB=p;try{for(const u of go){if(!(p.ai.apmB>-2))break;orderMove(u,cx+(Math.random()-.5)*120,cy+(Math.random()-.5)*120,true);u._joinT=now+3;u.wave=1;}}finally{AIB=o;}
+  p.ai.joinN=(p.ai.joinN||0)+go.length;}}
+// 4) 교전 마이크로 (0.25초마다): 사거리 안에서 가장 빨리 잡을 수 있는 적을 골라 집중 사격 · 적이 정리되면 원래 진격 방향으로 복귀
+function micro(){for(const p of G.pl){if(!p.alive||p.human||!p.ai||(G.camp&&G.camp.hist))continue;
+  const now=G.time;const mine=[];for(const e of ents)if(e.team===p.id&&isArmy(e))mine.push(e);if(!mine.length)continue;
+  const focus=new Map();for(const u of mine)if(u.target){const k=u.target;focus.set(k,(focus.get(k)||0)+(UD[u.kind].dmg||0)/Math.max(0.3,UD[u.kind].cd||1));}
+  const jobs=[];
+  for(const u of mine){const d=UD[u.kind];if(u.morph>0||u.sgT>0)continue;const R=(d.rng||30)+(u.r||8);
+   const near=[];unitsNear(u.x,u.y,R+120,v=>{if(!v.dead&&v.type==='unit'&&v.team>=0&&enemy(p.id,v.team)&&canHit(d.tg,v)&&seen(v,p.id))near.push(v);});
+   if(!near.length){ // 정리됨 → 원래 진격 방향으로
+    if(u.state==='idle'&&u._am&&(u._amT||0)>now){const a=u._am;u._am=null;jobs.push([0,()=>orderMove(u,a[0],a[1],true)]);}continue;}
+   const cur=u.target?near.find(v=>v.id===u.target):null;const inR=v=>Math.hypot(v.x-u.x,v.y-u.y)<=R+(v.r||8);
+   let best=null,bs=1e9;for(const v of near){if(!inR(v))continue;const vd=UD[v.kind];
+    // 잡는 데 드는 시간(남은 체력 ÷ 우리 쪽 집중 화력) · 위협(상대 화력)이 클수록 먼저
+    const fdps=(focus.get(v.id)||0)+(d.dmg||1)/Math.max(0.3,d.cd||1);const ttk=(v.hp+(v.sh||0))/fdps;const threat=(vd.dmg||0)/Math.max(0.3,vd.cd||1)+1;
+    const over=(focus.get(v.id)||0)*1.2>(v.hp+(v.sh||0))*2.5?3:1; // 이미 충분히 맞는 적은 피함 (과잉 사격 방지)
+    const sc=ttk*over/threat;if(sc<bs){bs=sc;best=v;}}
+   if(!best)continue;
+   if(cur&&inR(cur)){let cs;{const vd=UD[cur.kind];const fdps=(focus.get(cur.id)||0)+(d.dmg||1)/Math.max(0.3,d.cd||1);cs=(cur.hp+(cur.sh||0))/fdps/((vd.dmg||0)/Math.max(0.3,vd.cd||1)+1);}if(best===cur||bs>cs*0.6)continue;}
+   const pri=cur?2:1; // 표적 없거나 사거리 밖인 유닛 먼저
+   jobs.push([pri,()=>{if(u.amove&&u.state==='amove'){u._am=u.amove.slice?u.amove.slice():[u.amove[0],u.amove[1]];u._amT=now+40;}orderAttack(u,best);focus.set(best.id,(focus.get(best.id)||0)+(d.dmg||1)/Math.max(0.3,d.cd||1));}]);}
+  if(!jobs.length)continue;jobs.sort((a,b)=>a[0]-b[0]);
+  const o=AIB;AIB=p;try{for(const [,fn] of jobs){if(!(p.ai.apmB>0))break;fn();}}finally{AIB=o;}}}
+let acc2=0;
+{const _up=update;update=function(dt){const r=_up.apply(this,arguments);try{if(G&&!G.over&&G.pl&&!G.paused2){acc+=dt;acc2+=dt;if(acc>=0.5){acc=0;tick();}if(acc2>=0.25){acc2=0;micro();}}}catch(e){console.error('aicombat',e);}return r;};}
+// APM 집계: 비용 합(acts)과 따로 실제 명령 수(cmds)를 셈
+{const _as=aiSpend;aiSpend=function(c,must){const ok=_as.apply(this,arguments);try{if(ok&&AIB&&AIB.ai)AIB.ai.cmds=(AIB.ai.cmds||0)+1;}catch(e){}return ok;};}
+globalThis.AICOMBAT={tick,micro};
 })();
 
 </script>
